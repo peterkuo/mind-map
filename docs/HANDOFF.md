@@ -62,3 +62,11 @@ node tools/preview.mjs
 
 1. 由「**GH 發布員**」接手建立 `peterkuo/mind-map` 公開倉、推送 `main`、啟用 Pages、填寫英文 About / Website、線上驗收後投遞 `directory-queue` 同步 `webApps`。
 2. 轉正移除 `Beta` 標記前：補齊剩餘 16 語系工作區 UI、完成 5 角色黑盒假人驗貨（Persona QA）、實測 iOS/Android 實機中文 IME 與 PNG 匯出。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T13:05:12.385Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/mind-map（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/mind-map/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs mind-map --sync --queue` 投遞至 `webApps` 待合批收錄。
