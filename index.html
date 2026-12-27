@@ -49,7 +49,6 @@
           </svg>
           <span id="currentMapName" class="map-pill-name"></span>
         </button>
-        <select id="language" aria-label="Language"></select>
         <button id="help" class="square-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -209,6 +208,76 @@
     </nav>
   </div>
 
+  <!-- Standard Help & Install Dialog (kept first in DOM order per R111) -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="square-btn" aria-label="Close">×</button>
+    </form>
+    <div class="help-top-controls">
+      <label class="pref-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareToolBtn" class="action-btn share-tool-btn" type="button" data-text="shareToolBtn">Share this tool</button>
+    </div>
+    <p class="dialog-sub" data-text="privacyNotice"></p>
+    <section class="help-section">
+      <h3 data-text="shortcutsTitle">Keyboard shortcuts</h3>
+      <dl class="shortcut-grid">
+        <dt><kbd>Tab</kbd></dt><dd data-text="scChild">Add child node</dd>
+        <dt><kbd>Enter</kbd></dt><dd data-text="scSibling">Add sibling node / finish editing</dd>
+        <dt><kbd>Shift+Enter</kbd></dt><dd data-text="scNewline">New line inside node</dd>
+        <dt><kbd>Space</kbd></dt><dd data-text="scFold">Collapse / expand branch</dd>
+        <dt><kbd>F2</kbd></dt><dd data-text="scEdit">Edit selected node</dd>
+        <dt><kbd>↑ ↓ ← →</kbd></dt><dd data-text="scNav">Navigate nearby nodes</dd>
+        <dt><kbd>Alt+↑ / ↓</kbd></dt><dd data-text="scMove">Reorder sibling node</dd>
+        <dt><kbd>Del / ⌫</kbd></dt><dd data-text="scDelete">Delete node (Undo supported)</dd>
+        <dt><kbd>Ctrl/⌘+Z / Y</kbd></dt><dd data-text="scUndo">Undo / Redo</dd>
+        <dt><kbd>Ctrl/⌘+0</kbd></dt><dd data-text="scFit">Fit map to screen</dd>
+        <dt><kbd>Ctrl/⌘+F</kbd></dt><dd data-text="scFind">Find nodes</dd>
+        <dt><kbd>Ctrl/⌘+S</kbd></dt><dd data-text="scSave">Save offline HTML copy</dd>
+      </dl>
+    </section>
+    <section class="help-section backup-inline">
+      <h3 data-text="backupTitle">Local data backup</h3>
+      <p data-text="backupDesc"></p>
+      <div class="dialog-footer-actions">
+        <button id="helpBackupAllBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
+        <button id="helpImportJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
+      </div>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="mind-map.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mind-map&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
   <!-- Maps Manager Dialog (Unlimited Boards) -->
   <dialog id="mapsDialog" aria-labelledby="mapsDialogTitle">
     <form method="dialog" class="dialog-head">
@@ -267,68 +336,6 @@
   </dialog>
 
   <input id="importFileInput" type="file" accept=".json,application/json" hidden>
-
-  <!-- Standard Help & Install Dialog -->
-  <dialog id="helpDialog" aria-labelledby="guide">
-    <form method="dialog" class="dialog-head">
-      <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" class="square-btn" aria-label="Close">×</button>
-    </form>
-    <p class="dialog-sub" data-text="privacyNotice"></p>
-    <section class="help-section">
-      <h3 data-text="shortcutsTitle">Keyboard shortcuts</h3>
-      <dl class="shortcut-grid">
-        <dt><kbd>Tab</kbd></dt><dd data-text="scChild">Add child node</dd>
-        <dt><kbd>Enter</kbd></dt><dd data-text="scSibling">Add sibling node / finish editing</dd>
-        <dt><kbd>Shift+Enter</kbd></dt><dd data-text="scNewline">New line inside node</dd>
-        <dt><kbd>Space</kbd></dt><dd data-text="scFold">Collapse / expand branch</dd>
-        <dt><kbd>F2</kbd></dt><dd data-text="scEdit">Edit selected node</dd>
-        <dt><kbd>↑ ↓ ← →</kbd></dt><dd data-text="scNav">Navigate nearby nodes</dd>
-        <dt><kbd>Alt+↑ / ↓</kbd></dt><dd data-text="scMove">Reorder sibling node</dd>
-        <dt><kbd>Del / ⌫</kbd></dt><dd data-text="scDelete">Delete node (Undo supported)</dd>
-        <dt><kbd>Ctrl/⌘+Z / Y</kbd></dt><dd data-text="scUndo">Undo / Redo</dd>
-        <dt><kbd>Ctrl/⌘+0</kbd></dt><dd data-text="scFit">Fit map to screen</dd>
-        <dt><kbd>Ctrl/⌘+F</kbd></dt><dd data-text="scFind">Find nodes</dd>
-        <dt><kbd>Ctrl/⌘+S</kbd></dt><dd data-text="scSave">Save offline HTML copy</dd>
-      </dl>
-    </section>
-    <section class="help-section backup-inline">
-      <h3 data-text="backupTitle">Local data backup</h3>
-      <p data-text="backupDesc"></p>
-      <div class="dialog-footer-actions">
-        <button id="helpBackupAllBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
-        <button id="helpImportJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
-      </div>
-    </section>
-    <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="mind-map.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
-    <!-- /web:install -->
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mind-map&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
-  </dialog>
 
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 </body>

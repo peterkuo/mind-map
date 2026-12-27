@@ -695,7 +695,8 @@ const MindMapCore = (() => {
   }
 
   function parseImportedJson(text) {
-    const data = JSON.parse(text);
+    let data;
+    try { data = JSON.parse(text); } catch { throw Error('Invalid JSON'); }
     const imported = [];
     const candidates = Array.isArray(data?.maps)
       ? data.maps

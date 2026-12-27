@@ -2,13 +2,12 @@
 
 ## 🚦 當前發布狀態
 
-- **狀態：本機已驗收提交，待 GH 發布員單線建倉與 Pages 發布**
-- 版號：**`v001 · Beta`**（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta`）
+- **狀態：已發布至 GitHub Pages，Wave 1 金絲雀 P0 修繕升版 `v002 · Beta` 已推送 `main` 並投遞 `directory-queue`**
+- 版號：**`v002 · Beta`**（`version.js` 為 `const RELEASE = 'v002';`，頁首顯示 `v002 · Beta`；已封存 `v001` 至 `history/v001.html`）
 - 本機路徑：`C:\projects\webApp\mind-map`（獨立 Git 儲存庫，分支 `main`）
-- 預計 GitHub 儲存庫：`peterkuo/mind-map`（公開 Public，Pages 來源 `main` 根目錄）
-- 預計正式網址：`https://peterkuo.github.io/mind-map/`
-- 預計 GoatCounter 統計路徑：`/mind-map/`（固定標題 `mind-map`，已於 `site.js` 綁定 `https://taione.goatcounter.com/count`）
-- GH 單線解耦：開發對話依規範**未**執行 `gh repo create`、**未**推送遠端、**未**修改 `webApps` 公開清單，統一交由「GH 發布員」接手單線排隊發布與投遞 `directory-queue`。
+- GitHub 儲存庫：`https://github.com/peterkuo/mind-map`（公開 Public，Pages 來源 `main` 根目錄）
+- 正式網址：`https://peterkuo.github.io/mind-map/`
+- GoatCounter 統計路徑：`/mind-map/`（固定標題 `mind-map`，已於 `site.js` 綁定 `https://taione.goatcounter.com/count`）
 
 ## 施工前查核與適用條件
 
@@ -41,13 +40,18 @@
 
 - 已於 `webapp-kit` 執行 `node tools/catalog.mjs --add mind-map` 與 `--refresh` 登記 Local 清單，待 `GH 發布員` 建倉上線後自動同步 GitHub 公開 `webApps` 目錄。
 
-## 驗證結果（2026-12-26）
+## 驗證結果（2026-12-27 · `v002 · Beta` Wave 1 金絲雀 P0 修繕）
 
-- 詳見本輪驗收輸出：
-  - `node --test tools/verify.mjs`（含 18 語系共用鍵、18 語系目錄名稱、離線單檔一致性、歷史封存安全隔離、SW 快取隔離、GoatCounter 隱私、控制項非孤兒檢查）
-  - `node ../webapp-kit/tools/stability-lint.mjs mind-map`（靜態地雷與 SW 一致性）
-  - Node 核心演算法測試（自動排版無重疊、Markdown / SVG / JSON 匯出匯入往返、損毀資料防護）
-  - 無頭 Edge（CDP）自動化驗收：桌面 `1280×800` 與手機 `390×844` 無水平溢位、核心按鈕 Hit-Test 與可見性、Tab/Enter/Undo/折疊/排版切換/大綱/搜尋/匯出對話框/語系切換（`zh-TW`/`en`/`de`/`ar` RTL）/`localStorage` 持久化與損毀復原、`file://` 實開 `offline.html` 互動檢查、0 `console.error` / `pageerror`。
+- 修繕項目：
+  1. **手機開局可讀縮放**：`fitToView()` 於窄螢幕（`< 640px`）自動聚焦中心／選取節點並維持 **`85%`** 可讀縮放（告別 `23%` 螞蟻字），手動點縮放百分比按鈕仍可 `allowTiny` 全覽。
+  2. **移除原生 `window.confirm()`（R143/R144）**：`#mapsDialog` 刪除地圖改為原地兩段確認（`確定刪除？`，3.5 秒自動復位），避開 `showModal()` 期間 `inert` 阻擋外部 Undo 條。
+  3. **多 `<dialog>` 順序與頂列收斂（R111/R127）**：將 `#helpDialog` 移至 DOM 第一個 `<dialog>`，並將 `#language` 移入 `#helpDialog` 頂端。
+  4. **補齊雙導流與底線（R053/R105/R110/R137/R154）**：補齊 `#helpDialog` 頂端 `#shareToolBtn`、`footer` `#moreApps`（連同 `offline.html` 與 `history/` 精確白名單保留）、全域 `[hidden] { display: none !important; }`、`#toast` 頂置與 `:not(:popover-open):not(.show) { display: none; }`、`mindmap-core.js` `JSON.parse` 包入 `try/catch`，手機工具列／縮放／管理鈕全數 ≥ 44×44px。
+- 驗證結果：
+  - `node --test tools/verify.mjs`：19/19 PASS（含 `history/v001.html` 封存驗證）
+  - `node ../webapp-kit/tools/stability-lint.mjs mind-map --strict`：0 error(s), 0 warn(s) PASS
+  - `node ../webapp-kit/tools/stability-smoke.mjs mind-map`：8/8 gates PASS
+  - CDP 實測（手機 `390×844` + `file://offline.html`）：`zoom=85%`、`small=[]`、`firstDlg=helpDialog`、`langInHelp=true`、`hasMoreApps=true`、`hasShareTool=true`、`mobChildBtn` 節點 19→20、原地兩段刪除驗證通過、`ar` RTL 0 溢位、0 `console.error`/`pageerror`、0 原生彈窗。
 - **待實機驗收（未測）**：iOS Safari 實機加入主畫面、雙指捏合手感、中文注音組字（IME `isComposing`）與 PNG 下載；Android Chrome 實機安裝；正式站線上 GoatCounter 請求入帳確認。
 
 ## 常用指令

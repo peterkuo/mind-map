@@ -36,6 +36,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -813,10 +814,33 @@ dialog::backdrop { background: rgba(30, 38, 33, 0.36); }
   border: 1px solid var(--line);
 }
 
-.map-row-actions button.delete-map:hover {
+.map-row-actions button.delete-map:hover,
+.map-row-actions button.delete-map.is-confirming {
   background: var(--danger-soft);
   color: var(--danger);
   border-color: var(--danger);
+  font-weight: 600;
+}
+
+.help-top-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.share-tool-btn {
+  width: 100%;
+  min-height: 44px;
 }
 
 /* Export Dialog */
@@ -1011,10 +1035,13 @@ footer {
 footer a, summary { color: var(--accent); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Toast */
+/* Toast (R098 + R137 Top Anchor + R154 Hidden Guard) */
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
 #toast {
   position: fixed;
-  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 74px) 50%;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
   transform: translateX(-50%);
   margin: 0;
   padding: 9px 16px;
@@ -1099,21 +1126,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
   #language {
     min-height: 44px;
-    min-width: 78px;
-    max-width: 98px;
-    padding: 4px 6px;
-    font-size: 0.8rem;
+    min-width: 120px;
+    max-width: none;
+    padding: 6px 10px;
+    font-size: 0.9rem;
   }
 
   .square-btn { min-width: 44px; min-height: 44px; }
 
   .toolbar-row {
     padding: 4px 8px;
-    gap: 3px;
+    gap: 4px;
     justify-content: space-between;
   }
 
-  .tool-group { gap: 2px; }
+  .tool-group { gap: 3px; }
   .tool-sep { margin-inline: 1px; height: 18px; }
 
   /* Keep core mobile actions on thumb dock; leave layout/fold/undo/search in compact top strip */
@@ -1122,17 +1149,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
 
   .tool-btn {
-    min-height: 38px;
-    min-width: 34px;
+    min-height: 44px;
+    min-width: 44px;
     padding: 4px 6px;
     font-size: 0.8rem;
   }
-  .tool-btn.icon-only { width: 34px; padding: 4px; }
+  .tool-btn.icon-only { width: 44px; padding: 4px; }
 
   .tool-select {
-    min-height: 38px;
-    max-width: 112px;
-    padding: 4px 5px;
+    min-height: 44px;
+    max-width: 108px;
+    padding: 4px 6px;
     font-size: 0.78rem;
   }
 
@@ -1149,7 +1176,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     bottom: 10px;
   }
 
-  .zoom-btn { min-width: 36px; min-height: 36px; }
+  .zoom-btn { min-width: 44px; min-height: 44px; }
+  .mini-btn { min-width: 44px; min-height: 44px; }
+  .map-row-actions button { min-width: 44px; min-height: 44px; }
 
   .outline-pane {
     position: absolute;

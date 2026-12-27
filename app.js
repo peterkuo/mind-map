@@ -209,7 +209,7 @@ function applyTransform() {
   el('zoomFitBtn').textContent = `${Math.round(view.scale * 100)}%`;
 }
 
-function fitToView(animated = false) {
+function fitToView(animated = false, allowTiny = false) {
   if (!lastLayout) return;
   const cw = canvasPane.clientWidth;
   const ch = canvasPane.clientHeight;
@@ -218,10 +218,24 @@ function fitToView(animated = false) {
   const padY = cw < 600 ? 44 : 48;
   const scaleX = (cw - padX) / Math.max(lastLayout.width, 1);
   const scaleY = (ch - padY) / Math.max(lastLayout.height, 1);
-  const targetScale = Math.max(0.18, Math.min(1.18, Math.min(scaleX, scaleY)));
-  view.scale = targetScale;
-  view.x = (cw - lastLayout.width * targetScale) / 2;
-  view.y = (ch - lastLayout.height * targetScale) / 2;
+  const fitScale = Math.max(0.18, Math.min(1.18, Math.min(scaleX, scaleY)));
+  // On narrow phone screens, keep initial view readable (>= 82%) centered on selected/root node instead of 23% ant text.
+  if (!allowTiny && cw < 640 && fitScale < 0.82) {
+    const targetScale = 0.85;
+    view.scale = targetScale;
+    const focusNode = lastLayout.nodes.find(n => n.id === selectedId) || lastLayout.nodes[0];
+    if (focusNode) {
+      view.x = cw / 2 - (focusNode.x + focusNode.width / 2) * targetScale;
+      view.y = ch / 2 - (focusNode.y + focusNode.height / 2) * targetScale;
+    } else {
+      view.x = (cw - lastLayout.width * targetScale) / 2;
+      view.y = (ch - lastLayout.height * targetScale) / 2;
+    }
+  } else {
+    view.scale = fitScale;
+    view.x = (cw - lastLayout.width * fitScale) / 2;
+    view.y = (ch - lastLayout.height * fitScale) / 2;
+  }
   if (animated) {
     stage.style.transition = 'transform 0.18s ease-out';
     setTimeout(() => { stage.style.transition = ''; }, 200);
@@ -974,7 +988,10 @@ el('importFileInput').addEventListener('change', async ev => {
   }
 });
 
-// Maps Manager Dialog (Unlimited Boards)
+// Maps Manager Dialog (Unlimited Boards) with R143/R144 in-place 2-step delete confirmation
+let pendingDeleteMapId = '';
+let pendingDeleteTimer = 0;
+
 function renderMapList() {
   const list = el('mapList');
   const frag = document.createDocumentFragment();
@@ -1022,14 +1039,26 @@ function renderMapList() {
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
-    delBtn.className = 'delete-map';
-    delBtn.textContent = tr('deleteBtn');
+    const isArmed = pendingDeleteMapId === m.id;
+    delBtn.className = 'delete-map' + (isArmed ? ' is-confirming' : '');
+    delBtn.textContent = tr(isArmed ? 'confirmDeleteBtn' : 'deleteBtn');
     delBtn.onclick = () => {
       if (workspace.maps.length <= 1) {
         showToast(tr('keepOneMap'));
         return;
       }
-      if (!window.confirm(tr('confirmDeleteMap'))) return;
+      if (pendingDeleteMapId !== m.id) {
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteMapId = m.id;
+        renderMapList();
+        pendingDeleteTimer = setTimeout(() => {
+          pendingDeleteMapId = '';
+          if (mapsDialog.open) renderMapList();
+        }, 3500);
+        return;
+      }
+      clearTimeout(pendingDeleteTimer);
+      pendingDeleteMapId = '';
       const idx = workspace.maps.indexOf(m);
       workspace.maps.splice(idx, 1);
       if (workspace.activeId === m.id) {
@@ -1121,7 +1150,40 @@ el('zoomInBtn').onclick = () => {
   const rect = canvasPane.getBoundingClientRect();
   zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.18);
 };
-el('zoomFitBtn').onclick = () => fitToView(true);
+el('zoomFitBtn').onclick = () => fitToView(true, true);
+
+async function shareToolLink() {
+  const url = 'https://peterkuo.github.io/mind-map/';
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: tr('appName'), url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast(tr('copiedToolLink'));
+      return;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    showToast(ok ? tr('copiedToolLink') : tr('copyFailed'));
+  } catch {
+    showToast(tr('copyFailed'));
+  }
+}
+el('shareToolBtn').onclick = shareToolLink;
 
 // Mobile Dock Buttons
 el('mobChildBtn').onclick = () => addChildNode();

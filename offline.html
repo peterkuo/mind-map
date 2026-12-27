@@ -50,6 +50,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -827,10 +828,33 @@ dialog::backdrop { background: rgba(30, 38, 33, 0.36); }
   border: 1px solid var(--line);
 }
 
-.map-row-actions button.delete-map:hover {
+.map-row-actions button.delete-map:hover,
+.map-row-actions button.delete-map.is-confirming {
   background: var(--danger-soft);
   color: var(--danger);
   border-color: var(--danger);
+  font-weight: 600;
+}
+
+.help-top-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.share-tool-btn {
+  width: 100%;
+  min-height: 44px;
 }
 
 /* Export Dialog */
@@ -1025,10 +1049,13 @@ footer {
 footer a, summary { color: var(--accent); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Toast */
+/* Toast (R098 + R137 Top Anchor + R154 Hidden Guard) */
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
 #toast {
   position: fixed;
-  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 74px) 50%;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
   transform: translateX(-50%);
   margin: 0;
   padding: 9px 16px;
@@ -1113,21 +1140,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
   #language {
     min-height: 44px;
-    min-width: 78px;
-    max-width: 98px;
-    padding: 4px 6px;
-    font-size: 0.8rem;
+    min-width: 120px;
+    max-width: none;
+    padding: 6px 10px;
+    font-size: 0.9rem;
   }
 
   .square-btn { min-width: 44px; min-height: 44px; }
 
   .toolbar-row {
     padding: 4px 8px;
-    gap: 3px;
+    gap: 4px;
     justify-content: space-between;
   }
 
-  .tool-group { gap: 2px; }
+  .tool-group { gap: 3px; }
   .tool-sep { margin-inline: 1px; height: 18px; }
 
   /* Keep core mobile actions on thumb dock; leave layout/fold/undo/search in compact top strip */
@@ -1136,17 +1163,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
 
   .tool-btn {
-    min-height: 38px;
-    min-width: 34px;
+    min-height: 44px;
+    min-width: 44px;
     padding: 4px 6px;
     font-size: 0.8rem;
   }
-  .tool-btn.icon-only { width: 34px; padding: 4px; }
+  .tool-btn.icon-only { width: 44px; padding: 4px; }
 
   .tool-select {
-    min-height: 38px;
-    max-width: 112px;
-    padding: 4px 5px;
+    min-height: 44px;
+    max-width: 108px;
+    padding: 4px 6px;
     font-size: 0.78rem;
   }
 
@@ -1163,7 +1190,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     bottom: 10px;
   }
 
-  .zoom-btn { min-width: 36px; min-height: 36px; }
+  .zoom-btn { min-width: 44px; min-height: 44px; }
+  .mini-btn { min-width: 44px; min-height: 44px; }
+  .map-row-actions button { min-width: 44px; min-height: 44px; }
 
   .outline-pane {
     position: absolute;
@@ -1218,7 +1247,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </svg>
           <span id="currentMapName" class="map-pill-name"></span>
         </button>
-        <select id="language" aria-label="Language"></select>
         <button id="help" class="square-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -1378,6 +1406,76 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </nav>
   </div>
 
+  <!-- Standard Help & Install Dialog (kept first in DOM order per R111) -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="square-btn" aria-label="Close">×</button>
+    </form>
+    <div class="help-top-controls">
+      <label class="pref-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareToolBtn" class="action-btn share-tool-btn" type="button" data-text="shareToolBtn">Share this tool</button>
+    </div>
+    <p class="dialog-sub" data-text="privacyNotice"></p>
+    <section class="help-section">
+      <h3 data-text="shortcutsTitle">Keyboard shortcuts</h3>
+      <dl class="shortcut-grid">
+        <dt><kbd>Tab</kbd></dt><dd data-text="scChild">Add child node</dd>
+        <dt><kbd>Enter</kbd></dt><dd data-text="scSibling">Add sibling node / finish editing</dd>
+        <dt><kbd>Shift+Enter</kbd></dt><dd data-text="scNewline">New line inside node</dd>
+        <dt><kbd>Space</kbd></dt><dd data-text="scFold">Collapse / expand branch</dd>
+        <dt><kbd>F2</kbd></dt><dd data-text="scEdit">Edit selected node</dd>
+        <dt><kbd>↑ ↓ ← →</kbd></dt><dd data-text="scNav">Navigate nearby nodes</dd>
+        <dt><kbd>Alt+↑ / ↓</kbd></dt><dd data-text="scMove">Reorder sibling node</dd>
+        <dt><kbd>Del / ⌫</kbd></dt><dd data-text="scDelete">Delete node (Undo supported)</dd>
+        <dt><kbd>Ctrl/⌘+Z / Y</kbd></dt><dd data-text="scUndo">Undo / Redo</dd>
+        <dt><kbd>Ctrl/⌘+0</kbd></dt><dd data-text="scFit">Fit map to screen</dd>
+        <dt><kbd>Ctrl/⌘+F</kbd></dt><dd data-text="scFind">Find nodes</dd>
+        <dt><kbd>Ctrl/⌘+S</kbd></dt><dd data-text="scSave">Save offline HTML copy</dd>
+      </dl>
+    </section>
+    <section class="help-section backup-inline">
+      <h3 data-text="backupTitle">Local data backup</h3>
+      <p data-text="backupDesc"></p>
+      <div class="dialog-footer-actions">
+        <button id="helpBackupAllBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
+        <button id="helpImportJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
+      </div>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mind-map&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
   <!-- Maps Manager Dialog (Unlimited Boards) -->
   <dialog id="mapsDialog" aria-labelledby="mapsDialogTitle">
     <form method="dialog" class="dialog-head">
@@ -1437,71 +1535,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
   <input id="importFileInput" type="file" accept=".json,application/json" hidden>
 
-  <!-- Standard Help & Install Dialog -->
-  <dialog id="helpDialog" aria-labelledby="guide">
-    <form method="dialog" class="dialog-head">
-      <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" class="square-btn" aria-label="Close">×</button>
-    </form>
-    <p class="dialog-sub" data-text="privacyNotice"></p>
-    <section class="help-section">
-      <h3 data-text="shortcutsTitle">Keyboard shortcuts</h3>
-      <dl class="shortcut-grid">
-        <dt><kbd>Tab</kbd></dt><dd data-text="scChild">Add child node</dd>
-        <dt><kbd>Enter</kbd></dt><dd data-text="scSibling">Add sibling node / finish editing</dd>
-        <dt><kbd>Shift+Enter</kbd></dt><dd data-text="scNewline">New line inside node</dd>
-        <dt><kbd>Space</kbd></dt><dd data-text="scFold">Collapse / expand branch</dd>
-        <dt><kbd>F2</kbd></dt><dd data-text="scEdit">Edit selected node</dd>
-        <dt><kbd>↑ ↓ ← →</kbd></dt><dd data-text="scNav">Navigate nearby nodes</dd>
-        <dt><kbd>Alt+↑ / ↓</kbd></dt><dd data-text="scMove">Reorder sibling node</dd>
-        <dt><kbd>Del / ⌫</kbd></dt><dd data-text="scDelete">Delete node (Undo supported)</dd>
-        <dt><kbd>Ctrl/⌘+Z / Y</kbd></dt><dd data-text="scUndo">Undo / Redo</dd>
-        <dt><kbd>Ctrl/⌘+0</kbd></dt><dd data-text="scFit">Fit map to screen</dd>
-        <dt><kbd>Ctrl/⌘+F</kbd></dt><dd data-text="scFind">Find nodes</dd>
-        <dt><kbd>Ctrl/⌘+S</kbd></dt><dd data-text="scSave">Save offline HTML copy</dd>
-      </dl>
-    </section>
-    <section class="help-section backup-inline">
-      <h3 data-text="backupTitle">Local data backup</h3>
-      <p data-text="backupDesc"></p>
-      <div class="dialog-footer-actions">
-        <button id="helpBackupAllBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
-        <button id="helpImportJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
-      </div>
-    </section>
-    <p data-text="fixedVersion"></p>
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mind-map&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
-
-Copyright (c) 2026 TaiOne
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.</pre></details>
-      </div>
-    </footer>
-  </dialog>
-
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -2154,6 +2190,10 @@ const appEn = {
   "mapDeleted": "Map removed.",
   "keepOneMap": "At least one map must remain.",
   "confirmDeleteMap": "Delete this map? This cannot be undone.",
+  "confirmDeleteBtn": "Confirm?",
+  "moreApps": "More apps by TaiOne ↗",
+  "shareToolBtn": "Share this tool",
+  "copiedToolLink": "Tool link copied.",
   "samplePlanTitle": "Product Launch Plan",
   "sampleStudyTitle": "Deep Work Notes",
   "noMatch": "0 / 0",
@@ -2249,6 +2289,10 @@ const appZhTW = {
   "mapDeleted": "已刪除心智圖。",
   "keepOneMap": "至少需要保留一張心智圖。",
   "confirmDeleteMap": "確定刪除此心智圖？刪除後無法復原。",
+  "confirmDeleteBtn": "確定刪除？",
+  "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+  "shareToolBtn": "分享這個工具",
+  "copiedToolLink": "已複製工具連結。",
   "samplePlanTitle": "產品發布企劃",
   "sampleStudyTitle": "深度工作讀書筆記",
   "noMatch": "0 / 0",
@@ -2979,7 +3023,8 @@ const MindMapCore = (() => {
   }
 
   function parseImportedJson(text) {
-    const data = JSON.parse(text);
+    let data;
+    try { data = JSON.parse(text); } catch { throw Error('Invalid JSON'); }
     const imported = [];
     const candidates = Array.isArray(data?.maps)
       ? data.maps
@@ -3252,7 +3297,7 @@ function applyTransform() {
   el('zoomFitBtn').textContent = `${Math.round(view.scale * 100)}%`;
 }
 
-function fitToView(animated = false) {
+function fitToView(animated = false, allowTiny = false) {
   if (!lastLayout) return;
   const cw = canvasPane.clientWidth;
   const ch = canvasPane.clientHeight;
@@ -3261,10 +3306,24 @@ function fitToView(animated = false) {
   const padY = cw < 600 ? 44 : 48;
   const scaleX = (cw - padX) / Math.max(lastLayout.width, 1);
   const scaleY = (ch - padY) / Math.max(lastLayout.height, 1);
-  const targetScale = Math.max(0.18, Math.min(1.18, Math.min(scaleX, scaleY)));
-  view.scale = targetScale;
-  view.x = (cw - lastLayout.width * targetScale) / 2;
-  view.y = (ch - lastLayout.height * targetScale) / 2;
+  const fitScale = Math.max(0.18, Math.min(1.18, Math.min(scaleX, scaleY)));
+  // On narrow phone screens, keep initial view readable (>= 82%) centered on selected/root node instead of 23% ant text.
+  if (!allowTiny && cw < 640 && fitScale < 0.82) {
+    const targetScale = 0.85;
+    view.scale = targetScale;
+    const focusNode = lastLayout.nodes.find(n => n.id === selectedId) || lastLayout.nodes[0];
+    if (focusNode) {
+      view.x = cw / 2 - (focusNode.x + focusNode.width / 2) * targetScale;
+      view.y = ch / 2 - (focusNode.y + focusNode.height / 2) * targetScale;
+    } else {
+      view.x = (cw - lastLayout.width * targetScale) / 2;
+      view.y = (ch - lastLayout.height * targetScale) / 2;
+    }
+  } else {
+    view.scale = fitScale;
+    view.x = (cw - lastLayout.width * fitScale) / 2;
+    view.y = (ch - lastLayout.height * fitScale) / 2;
+  }
   if (animated) {
     stage.style.transition = 'transform 0.18s ease-out';
     setTimeout(() => { stage.style.transition = ''; }, 200);
@@ -4017,7 +4076,10 @@ el('importFileInput').addEventListener('change', async ev => {
   }
 });
 
-// Maps Manager Dialog (Unlimited Boards)
+// Maps Manager Dialog (Unlimited Boards) with R143/R144 in-place 2-step delete confirmation
+let pendingDeleteMapId = '';
+let pendingDeleteTimer = 0;
+
 function renderMapList() {
   const list = el('mapList');
   const frag = document.createDocumentFragment();
@@ -4065,14 +4127,26 @@ function renderMapList() {
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
-    delBtn.className = 'delete-map';
-    delBtn.textContent = tr('deleteBtn');
+    const isArmed = pendingDeleteMapId === m.id;
+    delBtn.className = 'delete-map' + (isArmed ? ' is-confirming' : '');
+    delBtn.textContent = tr(isArmed ? 'confirmDeleteBtn' : 'deleteBtn');
     delBtn.onclick = () => {
       if (workspace.maps.length <= 1) {
         showToast(tr('keepOneMap'));
         return;
       }
-      if (!window.confirm(tr('confirmDeleteMap'))) return;
+      if (pendingDeleteMapId !== m.id) {
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteMapId = m.id;
+        renderMapList();
+        pendingDeleteTimer = setTimeout(() => {
+          pendingDeleteMapId = '';
+          if (mapsDialog.open) renderMapList();
+        }, 3500);
+        return;
+      }
+      clearTimeout(pendingDeleteTimer);
+      pendingDeleteMapId = '';
       const idx = workspace.maps.indexOf(m);
       workspace.maps.splice(idx, 1);
       if (workspace.activeId === m.id) {
@@ -4164,7 +4238,40 @@ el('zoomInBtn').onclick = () => {
   const rect = canvasPane.getBoundingClientRect();
   zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.18);
 };
-el('zoomFitBtn').onclick = () => fitToView(true);
+el('zoomFitBtn').onclick = () => fitToView(true, true);
+
+async function shareToolLink() {
+  const url = 'https://peterkuo.github.io/mind-map/';
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: tr('appName'), url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast(tr('copiedToolLink'));
+      return;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    showToast(ok ? tr('copiedToolLink') : tr('copyFailed'));
+  } catch {
+    showToast(tr('copyFailed'));
+  }
+}
+el('shareToolBtn').onclick = shareToolLink;
 
 // Mobile Dock Buttons
 el('mobChildBtn').onclick = () => addChildNode();

@@ -43,4 +43,4 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（目前無）
+- `2026-12-27`：Wave 1 金絲雀 P0 修繕升版 `v002 · Beta`（並封存 `history/v001.html`）：`fitToView` 窄螢幕初始聚焦中心節點維持 `85%` 可讀縮放（告別 `23%` 螞蟻字）、`window.confirm()` 改為 `#mapsDialog` 原地兩段確認（R143/R144）、`#helpDialog` 移至 DOM 第一個 `<dialog>`（R111）、`#language` 移入 `#helpDialog`（R127）、補 `#shareToolBtn`（R053）與 `#moreApps` 離線/封存精確白名單（R110）、補 `[hidden] !important`（R105）與 `#toast` 頂置/隱藏防護（R137/R154）、手機按鈕全數 ≥ 44×44px、`parseImportedJson` 包入 `try/catch`。
