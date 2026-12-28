@@ -1,0 +1,4403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Mind Map — keyboard-first offline mind mapping with unlimited boards, auto-layout, and watermark-free SVG, PNG, Markdown and JSON export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mind Map">
+  <meta property="og:description" content="Mind Map — keyboard-first offline mind mapping with unlimited boards, auto-layout, and watermark-free SVG, PNG, Markdown and JSON export.">
+  <title>Mind Map</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --dot: #dcdad0;
+  --surface: #fffef9;
+  --surface-muted: #eeece3;
+  --ink: #26312a;
+  --ink-soft: #5c665f;
+  --accent: #345747;
+  --accent-hover: #284538;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3ece7;
+  --danger: #a43b31;
+  --danger-soft: #f7e6e4;
+  --line: #d9d7cc;
+  --line-strong: #bfbcb0;
+  --focus: #246454;
+  --shadow-sm: 0 2px 6px rgba(38, 49, 42, 0.06);
+  --shadow-md: 0 6px 20px rgba(38, 49, 42, 0.10);
+  --radius: 12px;
+  --top-gap: 10px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(10px, 1.8svh, 24px); }
+}
+
+@media (max-width: 720px) {
+  :root { --top-gap: 28px; }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Shell Layout */
+.app-shell {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+/* Header */
+.topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px 8px;
+  min-height: 52px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.brand-group strong {
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.brand-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.meta-text {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.icon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  max-width: 210px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+
+.icon-pill:hover { background: var(--surface-muted); }
+
+.map-pill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#language {
+  min-height: 40px;
+  min-width: 108px;
+  max-width: 148px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.square-btn {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 1rem;
+  flex: 0 0 auto;
+}
+
+.square-btn:hover { background: var(--line); }
+
+/* Desktop Toolbar */
+.toolbar-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  z-index: 15;
+}
+
+.toolbar-row::-webkit-scrollbar { display: none; }
+
+.tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.tool-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+  margin-inline: 4px;
+  flex: 0 0 auto;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: transparent;
+  color: var(--ink);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.tool-btn:hover:not(:disabled) { background: var(--surface-muted); }
+.tool-btn.icon-only { padding: 5px; width: 36px; }
+.tool-btn.primary { background: var(--accent); color: var(--accent-ink); }
+.tool-btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.tool-btn.accent-outline { border: 1px solid var(--accent); color: var(--accent); background: var(--surface); }
+.tool-btn.accent-outline:hover:not(:disabled) { background: var(--accent-soft); }
+.tool-btn.danger-subtle:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.tool-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+.kbd-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  opacity: 0.86;
+}
+
+.tool-btn.primary .kbd-hint {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.tool-select {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+/* Search Bar */
+.search-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 16;
+}
+
+.search-bar[hidden] { display: none; }
+
+#searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 340px;
+  min-height: 36px;
+  padding: 4px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+
+.search-count {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.2rem;
+  text-align: center;
+}
+
+.mini-btn {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  font-size: 0.95rem;
+}
+
+.mini-btn:hover { background: var(--line); }
+
+/* Workspace */
+.workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+.canvas-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvas-pane.is-panning { cursor: grabbing; }
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.links-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nodes-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Mind Map Nodes */
+.mm-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--node-color, var(--line-strong));
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  line-height: 1.38;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  transition: box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mm-node:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.mm-node.depth-0 {
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffef9;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 22px rgba(52, 87, 71, 0.22);
+}
+
+.mm-node.depth-1 {
+  padding: 9px 16px;
+  border-radius: 11px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  border-width: 1.8px;
+}
+
+.mm-node.depth-deep {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.89rem;
+  font-weight: 500;
+  border-width: 1.2px;
+  border-color: var(--line-strong);
+  border-inline-start: 3.5px solid var(--node-color, var(--accent));
+}
+
+.mm-node.is-selected {
+  box-shadow: 0 0 0 3px var(--focus), var(--shadow-md);
+  z-index: 4;
+}
+
+.mm-node.depth-0.is-selected {
+  box-shadow: 0 0 0 3px #f5f3ec, 0 0 0 5.5px var(--focus), 0 8px 22px rgba(52, 87, 71, 0.25);
+}
+
+.mm-node.is-match {
+  background: #fdf6dc;
+  border-color: #c28e2b;
+}
+
+.mm-node.depth-0.is-match {
+  background: #4e6f3d;
+  border-color: #e4b64c;
+}
+
+.mm-node.is-active-match {
+  box-shadow: 0 0 0 3.5px #c28e2b, var(--shadow-md);
+  z-index: 5;
+}
+
+.mm-node.is-editing {
+  z-index: 12;
+  padding: 4px 6px;
+  background: #ffffff;
+  color: var(--ink);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgba(36, 100, 84, 0.24), var(--shadow-md);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mm-node-label {
+  white-space: pre-wrap;
+  pointer-events: none;
+  max-width: 100%;
+}
+
+.mm-node-input {
+  width: 100%;
+  min-width: 96px;
+  min-height: 28px;
+  border: 0;
+  margin: 0;
+  padding: 3px 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: inherit;
+  line-height: 1.38;
+  text-align: center;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Collapse / Expand Toggle Badge */
+.mm-fold-btn {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--node-color, var(--accent));
+  color: var(--node-color, var(--accent));
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  z-index: 6;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.mm-fold-btn:hover {
+  transform: scale(1.08);
+  background: var(--accent-soft);
+}
+
+.mm-fold-btn.is-collapsed {
+  background: var(--node-color, var(--accent));
+  color: #fff;
+}
+
+/* Bottom Overlays Inside Canvas */
+.canvas-status {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+  max-width: calc(100% - 170px);
+}
+
+.stats-badge, .hotkey-strip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.9);
+  border: 1px solid var(--line);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zoom-dock {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(255, 254, 249, 0.95);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  z-index: 10;
+}
+
+.zoom-btn {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-btn:hover { background: var(--surface-muted); }
+
+.zoom-readout {
+  min-width: 52px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* Outline Side Pane */
+.outline-pane {
+  width: min(360px, 100%);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--line);
+  z-index: 12;
+  min-height: 0;
+}
+
+.outline-pane[hidden] { display: none; }
+
+.outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.94rem;
+}
+
+.outline-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 10px 24px;
+}
+
+.outline-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  margin-bottom: 2px;
+}
+
+.outline-item.is-selected { background: var(--accent-soft); }
+
+.outline-bullet {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: var(--item-color, var(--accent));
+}
+
+.outline-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 5px 4px;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  border-radius: 6px;
+}
+
+.outline-input:focus {
+  background: #ffffff;
+  outline: 1.5px solid var(--focus);
+}
+
+.outline-add {
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  flex: 0 0 auto;
+}
+
+.outline-add:hover { background: var(--surface-muted); color: var(--accent); }
+
+/* Mobile Thumb Dock (Hidden on Desktop) */
+.mobile-dock {
+  display: none;
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  z-index: 20;
+}
+
+.mob-btn {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 4px 2px;
+}
+
+.mob-btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mob-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 32rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px 20px;
+  box-shadow: 0 18px 46px rgba(24, 32, 27, 0.22);
+}
+
+dialog::backdrop { background: rgba(30, 38, 33, 0.36); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.dialog-sub {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.template-row, .dialog-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+.action-btn {
+  min-height: 42px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.action-btn:hover { background: var(--line); }
+.action-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.action-btn.primary:hover { background: var(--accent-hover); }
+
+.map-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.map-row.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.map-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  padding: 2px;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.map-row-title {
+  font-weight: 600;
+  font-size: 0.94rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-row-meta {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-row-actions {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.map-row-actions button {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  padding: 4px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.map-row-actions button.delete-map:hover,
+.map-row-actions button.delete-map.is-confirming {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger);
+  font-weight: 600;
+}
+
+.help-top-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.share-tool-btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* Export Dialog */
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.export-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+  gap: 4px;
+  padding: 13px 14px;
+  min-height: 76px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.export-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.export-card strong { font-size: 0.96rem; color: var(--accent); }
+.export-card span { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.35; }
+
+.md-preview-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  margin-bottom: 12px;
+}
+
+.md-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.mini-pill-btn {
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.mini-pill-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+#mdPreview {
+  display: block;
+  width: 100%;
+  height: 150px;
+  padding: 10px 12px;
+  border: 0;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--ink);
+  font: 0.82rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: text;
+}
+
+/* Help Dialog Specifics */
+.help-section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+.help-section h3, dialog h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0 0 6px;
+  align-items: center;
+  font-size: 0.86rem;
+}
+
+.shortcut-grid dt { margin: 0; }
+.shortcut-grid dd { margin: 0; color: var(--ink-soft); }
+
+.shortcut-grid kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  font: 0.76rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+
+#update[hidden] { display: none; }
+#update {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#offline:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Version History */
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-muted);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+footer a, summary { color: var(--accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Toast (R098 + R137 Top Anchor + R154 Hidden Guard) */
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
+#toast {
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  z-index: 999;
+}
+
+#toast:popover-open, #toast.show { opacity: 1; }
+
+/* Offscreen Text Measurer */
+.mm-measure {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.38;
+}
+
+/* Mobile Responsive */
+@media (max-width: 720px) {
+  .topbar {
+    padding: 4px 10px 6px;
+    gap: 6px;
+    min-height: 52px;
+  }
+
+  .brand-group {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+  .brand-mark { grid-row: 1 / 3; }
+  .brand-group strong {
+    grid-column: 2;
+    font-size: 0.92rem;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-group .brand-meta {
+    grid-column: 2;
+    grid-row: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    line-height: 1.15;
+  }
+  .brand-group .meta-text {
+    font-size: 0.64rem;
+    line-height: 1.15;
+  }
+
+  .header-actions { gap: 5px; }
+
+  .icon-pill {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 9px;
+    max-width: 44px;
+    justify-content: center;
+  }
+
+  .map-pill-name { display: none; }
+
+  #language {
+    min-height: 44px;
+    min-width: 120px;
+    max-width: none;
+    padding: 6px 10px;
+    font-size: 0.9rem;
+  }
+
+  .square-btn { min-width: 44px; min-height: 44px; }
+
+  .toolbar-row {
+    padding: 4px 8px;
+    gap: 4px;
+    justify-content: space-between;
+  }
+
+  .tool-group { gap: 3px; }
+  .tool-sep { margin-inline: 1px; height: 18px; }
+
+  /* Keep core mobile actions on thumb dock; leave layout/fold/undo/search in compact top strip */
+  #addChildBtn, #addSiblingBtn, #outlineToggleBtn, #exportBtn, .kbd-hint {
+    display: none;
+  }
+
+  .tool-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 6px;
+    font-size: 0.8rem;
+  }
+  .tool-btn.icon-only { width: 44px; padding: 4px; }
+
+  .tool-select {
+    min-height: 44px;
+    max-width: 108px;
+    padding: 4px 6px;
+    font-size: 0.78rem;
+  }
+
+  .hotkey-strip { display: none; }
+
+  .canvas-status {
+    left: 10px;
+    bottom: 10px;
+    max-width: 42%;
+  }
+
+  .zoom-dock {
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .zoom-btn { min-width: 44px; min-height: 44px; }
+  .mini-btn { min-width: 44px; min-height: 44px; }
+  .map-row-actions button { min-width: 44px; min-height: 44px; }
+
+  .outline-pane {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border-inline-start: 0;
+  }
+
+  .mobile-dock {
+    display: flex;
+  }
+
+  .export-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-head .square-btn { min-width: 44px; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="8.5" y="9" width="7" height="6" rx="2"></rect>
+          <rect x="1.5" y="3" width="5" height="4" rx="1.2"></rect>
+          <rect x="1.5" y="17" width="5" height="4" rx="1.2"></rect>
+          <rect x="17.5" y="3" width="5" height="4" rx="1.2"></rect>
+          <rect x="17.5" y="17" width="5" height="4" rx="1.2"></rect>
+          <path d="M8.5 12 C7.2 12 7.5 5 6.5 5M8.5 12 C7.2 12 7.5 19 6.5 19M15.5 12 C16.8 12 16.5 5 17.5 5M15.5 12 C16.8 12 16.5 19 17.5 19"></path>
+        </svg>
+        <strong id="appTitle" data-text="appName">Mind Map</strong>
+        <span class="brand-meta">
+          <small id="version" class="meta-text" dir="ltr"></small>
+          <small class="meta-text byline" dir="ltr">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <button id="mapsBtn" class="icon-pill" type="button" aria-haspopup="dialog" data-aria="mapsAria">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path>
+          </svg>
+          <span id="currentMapName" class="map-pill-name"></span>
+        </button>
+        <button id="help" class="square-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="toolbar-row" role="toolbar" data-aria="toolbarAria" aria-label="Mind map toolbar">
+      <div class="tool-group">
+        <button id="addChildBtn" class="tool-btn primary" type="button" data-title="tipChild">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 6v6a3 3 0 0 0 3 3h10"></path>
+            <path d="m15 12 3 3-3 3"></path>
+          </svg>
+          <span data-text="btnChild">Child</span>
+          <kbd class="kbd-hint">Tab</kbd>
+        </button>
+        <button id="addSiblingBtn" class="tool-btn" type="button" data-title="tipSibling">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span data-text="btnSibling">Sibling</span>
+          <kbd class="kbd-hint">Enter</kbd>
+        </button>
+        <button id="deleteNodeBtn" class="tool-btn danger-subtle" type="button" data-title="tipDelete" aria-label="Delete node">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="tool-sep" aria-hidden="true"></div>
+
+      <div class="tool-group">
+        <button id="undoBtn" class="tool-btn icon-only" type="button" data-title="tipUndo" aria-label="Undo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H11"></path>
+          </svg>
+        </button>
+        <button id="redoBtn" class="tool-btn icon-only" type="button" data-title="tipRedo" aria-label="Redo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 14 5-5-5-5"></path>
+            <path d="M20 9H9.5a5.5 5.5 0 1 0 0 11H13"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="tool-sep" aria-hidden="true"></div>
+
+      <div class="tool-group">
+        <select id="layoutSelect" class="tool-select" data-aria="layoutAria" aria-label="Layout">
+          <option value="balanced" data-text="layoutBalanced">Balanced Map</option>
+          <option value="right" data-text="layoutRight">Right Tree</option>
+          <option value="org" data-text="layoutOrg">Org Chart</option>
+        </select>
+        <button id="toggleFoldAllBtn" class="tool-btn" type="button" data-title="tipFoldAll">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path>
+          </svg>
+          <span data-text="btnFoldAll">Fold</span>
+        </button>
+      </div>
+
+      <div class="tool-sep" aria-hidden="true"></div>
+
+      <div class="tool-group">
+        <button id="searchToggleBtn" class="tool-btn icon-only" type="button" data-title="tipSearch" aria-label="Search nodes">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </button>
+        <button id="outlineToggleBtn" class="tool-btn" type="button" aria-pressed="false" data-title="tipOutline">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+          </svg>
+          <span data-text="btnOutline">Outline</span>
+        </button>
+        <button id="exportBtn" class="tool-btn accent-outline" type="button" aria-haspopup="dialog" data-title="tipExport">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4"></path>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+          </svg>
+          <span data-text="btnExport">Export</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="searchBar" class="search-bar" hidden>
+      <input id="searchInput" type="search" autocomplete="off" data-placeholder="searchPlaceholder" placeholder="Find nodes…" aria-label="Find nodes">
+      <span id="searchCount" class="search-count" dir="ltr"></span>
+      <button id="searchPrevBtn" class="mini-btn" type="button" aria-label="Previous match">↑</button>
+      <button id="searchNextBtn" class="mini-btn" type="button" aria-label="Next match">↓</button>
+      <button id="searchCloseBtn" class="mini-btn" type="button" aria-label="Close search">×</button>
+    </div>
+
+    <main class="workspace" id="workspace">
+      <div class="canvas-pane" id="canvasPane" tabindex="0" data-aria="canvasAria" aria-label="Mind map canvas">
+        <div class="stage" id="stage" dir="ltr">
+          <svg class="links-layer" id="linksLayer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+          <div class="nodes-layer" id="nodesLayer" role="tree"></div>
+        </div>
+
+        <div class="canvas-status" id="canvasStatus" aria-live="polite">
+          <span id="nodeStats" class="stats-badge" dir="ltr"></span>
+          <span class="hotkey-strip" data-text="hotkeyHint">Tab child · Enter sibling · Space fold · Double-click edit</span>
+        </div>
+
+        <div class="zoom-dock" dir="ltr">
+          <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="Zoom out">−</button>
+          <button id="zoomFitBtn" class="zoom-btn zoom-readout" type="button" data-title="tipFit" aria-label="Fit to view">100%</button>
+          <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+
+      <aside class="outline-pane" id="outlinePane" hidden data-aria="outlineAria" aria-label="Outline view">
+        <div class="outline-head">
+          <strong data-text="outlineTitle">Outline</strong>
+          <button id="outlineCloseBtn" class="mini-btn" type="button" aria-label="Close outline">×</button>
+        </div>
+        <div class="outline-scroll" id="outlineList"></div>
+      </aside>
+    </main>
+
+    <nav class="mobile-dock" data-aria="mobileDockAria" aria-label="Quick actions">
+      <button id="mobChildBtn" class="mob-btn primary" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 6v6a3 3 0 0 0 3 3h10"></path>
+          <path d="m15 12 3 3-3 3"></path>
+        </svg>
+        <span data-text="mobChild">Child</span>
+      </button>
+      <button id="mobSiblingBtn" class="mob-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        <span data-text="mobSibling">Sibling</span>
+      </button>
+      <button id="mobEditBtn" class="mob-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+        </svg>
+        <span data-text="mobEdit">Edit</span>
+      </button>
+      <button id="mobOutlineBtn" class="mob-btn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+        </svg>
+        <span data-text="btnOutline">Outline</span>
+      </button>
+      <button id="mobExportBtn" class="mob-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m0 0-4-4m4 4 4-4"></path>
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+        </svg>
+        <span data-text="btnExport">Export</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Standard Help & Install Dialog (kept first in DOM order per R111) -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="square-btn" aria-label="Close">×</button>
+    </form>
+    <div class="help-top-controls">
+      <label class="pref-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareToolBtn" class="action-btn share-tool-btn" type="button" data-text="shareToolBtn">Share this tool</button>
+    </div>
+    <p class="dialog-sub" data-text="privacyNotice"></p>
+    <section class="help-section">
+      <h3 data-text="shortcutsTitle">Keyboard shortcuts</h3>
+      <dl class="shortcut-grid">
+        <dt><kbd>Tab</kbd></dt><dd data-text="scChild">Add child node</dd>
+        <dt><kbd>Enter</kbd></dt><dd data-text="scSibling">Add sibling node / finish editing</dd>
+        <dt><kbd>Shift+Enter</kbd></dt><dd data-text="scNewline">New line inside node</dd>
+        <dt><kbd>Space</kbd></dt><dd data-text="scFold">Collapse / expand branch</dd>
+        <dt><kbd>F2</kbd></dt><dd data-text="scEdit">Edit selected node</dd>
+        <dt><kbd>↑ ↓ ← →</kbd></dt><dd data-text="scNav">Navigate nearby nodes</dd>
+        <dt><kbd>Alt+↑ / ↓</kbd></dt><dd data-text="scMove">Reorder sibling node</dd>
+        <dt><kbd>Del / ⌫</kbd></dt><dd data-text="scDelete">Delete node (Undo supported)</dd>
+        <dt><kbd>Ctrl/⌘+Z / Y</kbd></dt><dd data-text="scUndo">Undo / Redo</dd>
+        <dt><kbd>Ctrl/⌘+0</kbd></dt><dd data-text="scFit">Fit map to screen</dd>
+        <dt><kbd>Ctrl/⌘+F</kbd></dt><dd data-text="scFind">Find nodes</dd>
+        <dt><kbd>Ctrl/⌘+S</kbd></dt><dd data-text="scSave">Save offline HTML copy</dd>
+      </dl>
+    </section>
+    <section class="help-section backup-inline">
+      <h3 data-text="backupTitle">Local data backup</h3>
+      <p data-text="backupDesc"></p>
+      <div class="dialog-footer-actions">
+        <button id="helpBackupAllBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
+        <button id="helpImportJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
+      </div>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mind-map&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- Maps Manager Dialog (Unlimited Boards) -->
+  <dialog id="mapsDialog" aria-labelledby="mapsDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="mapsDialogTitle" data-text="mapsTitle">My Maps</h2>
+      <button id="mapsClose" class="square-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-sub" data-text="mapsHint">Unlimited local maps stored only in your browser.</p>
+    <div class="template-row">
+      <button id="newBlankMapBtn" class="action-btn primary" type="button" data-text="newBlank">New Blank Map</button>
+      <button id="newStudyMapBtn" class="action-btn" type="button" data-text="newStudy">Study Notes Template</button>
+      <button id="newPlanMapBtn" class="action-btn" type="button" data-text="newPlan">Project Plan Template</button>
+    </div>
+    <ul id="mapList" class="map-list"></ul>
+    <div class="dialog-footer-actions">
+      <button id="backupAllBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
+      <button id="importJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
+    </div>
+  </dialog>
+
+  <!-- Export Dialog (Watermark-free SVG, PNG, Markdown, JSON) -->
+  <dialog id="exportDialog" aria-labelledby="exportDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="exportDialogTitle" data-text="exportTitle">Export</h2>
+      <button id="exportClose" class="square-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-sub" data-text="exportHint">Watermark-free exports generated locally in your browser.</p>
+    <div class="export-grid">
+      <button id="exportSvgBtn" class="export-card" type="button">
+        <strong dir="ltr">SVG</strong>
+        <span data-text="exportSvgDesc">Crisp vector for slides &amp; design</span>
+      </button>
+      <button id="exportPngBtn" class="export-card" type="button">
+        <strong dir="ltr">PNG</strong>
+        <span data-text="exportPngDesc">High-DPI image, clean background</span>
+      </button>
+      <button id="exportMdBtn" class="export-card" type="button">
+        <strong dir="ltr">Markdown (.md)</strong>
+        <span data-text="exportMdDesc">Structured headings &amp; nested lists</span>
+      </button>
+      <button id="exportJsonBtn" class="export-card" type="button">
+        <strong dir="ltr">JSON</strong>
+        <span data-text="exportJsonDesc">Full backup for restore &amp; transfer</span>
+      </button>
+    </div>
+    <div class="md-preview-box">
+      <div class="md-preview-head">
+        <span data-text="mdPreviewLabel">Markdown Preview</span>
+        <button id="copyMdBtn" class="mini-pill-btn" type="button" data-text="copyMd">Copy</button>
+      </div>
+      <textarea id="mdPreview" readonly spellcheck="false" aria-label="Markdown preview"></textarea>
+    </div>
+    <div class="dialog-footer-actions">
+      <button id="exportAllJsonBtn" class="action-btn" type="button" data-text="backupAll">Backup All (.json)</button>
+      <button id="exportImportJsonBtn" class="action-btn" type="button" data-text="importJson">Import JSON</button>
+    </div>
+  </dialog>
+
+  <input id="importFileInput" type="file" accept=".json,application/json" hidden>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const baseMessages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+// Beta UI strings: full English + Traditional Chinese; remaining 16 locales inherit English until post-Beta localization.
+const appEn = {
+  "appName": "Mind Map",
+  "docTitle": "Mind Map — Keyboard-First Offline Mind Mapping",
+  "mapsAria": "Manage mind maps",
+  "toolbarAria": "Mind map toolbar",
+  "layoutAria": "Choose layout mode",
+  "canvasAria": "Mind map canvas",
+  "outlineAria": "Outline editor",
+  "mobileDockAria": "Quick actions",
+  "btnChild": "Child",
+  "btnSibling": "Sibling",
+  "btnFoldAll": "Fold",
+  "btnUnfoldAll": "Expand",
+  "btnOutline": "Outline",
+  "btnExport": "Export",
+  "tipChild": "Add child node (Tab)",
+  "tipSibling": "Add sibling node (Enter)",
+  "tipDelete": "Delete selected node (Delete)",
+  "tipUndo": "Undo (Ctrl/Cmd+Z)",
+  "tipRedo": "Redo (Ctrl/Cmd+Y)",
+  "tipFoldAll": "Collapse or expand all branches",
+  "tipSearch": "Search nodes (Ctrl/Cmd+F)",
+  "tipOutline": "Toggle outline panel",
+  "tipExport": "Export SVG, PNG, Markdown or JSON",
+  "tipFit": "Fit map to screen (Ctrl/Cmd+0)",
+  "layoutBalanced": "Balanced Map",
+  "layoutRight": "Right Tree",
+  "layoutOrg": "Org Chart",
+  "searchPlaceholder": "Find nodes…",
+  "hotkeyHint": "Tab child · Enter sibling · Space fold · Double-click edit",
+  "mobChild": "Child",
+  "mobSibling": "Sibling",
+  "mobEdit": "Edit",
+  "outlineTitle": "Outline",
+  "mapsTitle": "My Maps",
+  "mapsHint": "Unlimited local maps stored only in your browser. Zero accounts, zero cloud uploads.",
+  "newBlank": "New Blank Map",
+  "newStudy": "Study Notes",
+  "newPlan": "Project Plan",
+  "backupAll": "Backup All (.json)",
+  "importJson": "Import JSON",
+  "exportTitle": "Export",
+  "exportHint": "Watermark-free exports generated locally in your browser.",
+  "exportSvgDesc": "Crisp vector for slides & Figma",
+  "exportPngDesc": "High-DPI PNG, clean background",
+  "exportMdDesc": "Structured headings & nested lists",
+  "exportJsonDesc": "Full backup for restore & transfer",
+  "mdPreviewLabel": "Markdown Preview",
+  "copyMd": "Copy",
+  "shortcutsTitle": "Keyboard shortcuts",
+  "scChild": "Add child node",
+  "scSibling": "Add sibling node / confirm edit",
+  "scNewline": "New line inside node",
+  "scFold": "Collapse / expand branch",
+  "scEdit": "Edit selected node",
+  "scNav": "Navigate nearby nodes",
+  "scMove": "Reorder sibling node",
+  "scDelete": "Delete node (Undo supported)",
+  "scUndo": "Undo / Redo",
+  "scFit": "Fit map to screen",
+  "scFind": "Find nodes",
+  "scSave": "Save offline HTML copy",
+  "privacyNotice": "All mind maps stay 100% locally in your browser. Nothing is uploaded, and exports never include watermarks.",
+  "backupTitle": "Local data backup",
+  "backupDesc": "Export all maps as one JSON file anytime so you can safely archive or move to another device.",
+  "newTopic": "New topic",
+  "centralTopic": "Central Topic",
+  "rootCannotDelete": "The central topic cannot be deleted.",
+  "nodeDeleted": "Node deleted. Press Ctrl+Z to undo.",
+  "copied": "Copied to clipboard.",
+  "copyFailed": "Copy blocked by browser. Select and copy manually.",
+  "exportedSvg": "SVG downloaded.",
+  "exportedPng": "PNG downloaded.",
+  "exportedMd": "Markdown downloaded.",
+  "exportedJson": "JSON exported.",
+  "exportedAllJson": "All maps backed up.",
+  "exportPngFailed": "Could not render PNG in this browser. Try SVG instead.",
+  "importedCount": "Imported {n} map(s).",
+  "importFailed": "Invalid JSON file. Existing maps were kept safe.",
+  "duplicateBtn": "Copy",
+  "deleteBtn": "Delete",
+  "openBtn": "Open",
+  "nodesCount": "{n} nodes",
+  "mapDeleted": "Map removed.",
+  "keepOneMap": "At least one map must remain.",
+  "confirmDeleteMap": "Delete this map? This cannot be undone.",
+  "confirmDeleteBtn": "Confirm?",
+  "moreApps": "More apps by TaiOne ↗",
+  "shareToolBtn": "Share this tool",
+  "copiedToolLink": "Tool link copied.",
+  "samplePlanTitle": "Product Launch Plan",
+  "sampleStudyTitle": "Deep Work Notes",
+  "noMatch": "0 / 0",
+  "addChildAria": "Add child node",
+  "foldAria": "Collapse branch",
+  "expandAria": "Expand branch",
+  "createdPrefix": "Copy of "
+};
+
+const appZhTW = {
+  "appName": "極速心智圖",
+  "docTitle": "極速心智圖 — 純前端離線心智圖",
+  "mapsAria": "管理心智圖",
+  "toolbarAria": "心智圖工具列",
+  "layoutAria": "選擇自動排版模式",
+  "canvasAria": "心智圖畫布",
+  "outlineAria": "大綱檢視與編輯",
+  "mobileDockAria": "常用快速操作",
+  "btnChild": "子節點",
+  "btnSibling": "同層",
+  "btnFoldAll": "收合",
+  "btnUnfoldAll": "展開",
+  "btnOutline": "大綱",
+  "btnExport": "匯出",
+  "tipChild": "新增子節點 (Tab)",
+  "tipSibling": "新增同層節點 (Enter)",
+  "tipDelete": "刪除選取節點 (Delete)",
+  "tipUndo": "復原 (Ctrl/⌘+Z)",
+  "tipRedo": "重做 (Ctrl/⌘+Y)",
+  "tipFoldAll": "全部收合或全部展開",
+  "tipSearch": "搜尋節點 (Ctrl/⌘+F)",
+  "tipOutline": "切換大綱面板",
+  "tipExport": "匯出 SVG、PNG、Markdown 或 JSON",
+  "tipFit": "自動適應視窗 (Ctrl/⌘+0)",
+  "layoutBalanced": "雙向平衡圖",
+  "layoutRight": "向右樹狀圖",
+  "layoutOrg": "組織架構圖",
+  "searchPlaceholder": "搜尋節點…",
+  "hotkeyHint": "Tab 子節點 · Enter 同層 · Space 收合 · 雙擊編輯",
+  "mobChild": "子節點",
+  "mobSibling": "同層",
+  "mobEdit": "編輯",
+  "outlineTitle": "大綱模式",
+  "mapsTitle": "我的心智圖",
+  "mapsHint": "張數完全無上限，全部只保存在你的瀏覽器本機。免登入、零雲端上傳。",
+  "newBlank": "新增空白圖",
+  "newStudy": "讀書筆記範本",
+  "newPlan": "專案企劃範本",
+  "backupAll": "全部備份 (.json)",
+  "importJson": "匯入 JSON",
+  "exportTitle": "匯出與備份",
+  "exportHint": "所有匯出皆於本機即時產生，完全無浮水印、免付費解鎖。",
+  "exportSvgDesc": "無損向量檔，適合簡報與 Figma",
+  "exportPngDesc": "高解析度圖片，乾淨低彩度背景",
+  "exportMdDesc": "標準標題與巢狀清單大綱",
+  "exportJsonDesc": "完整資料檔，方便還原與搬家",
+  "mdPreviewLabel": "Markdown 預覽",
+  "copyMd": "複製",
+  "shortcutsTitle": "鍵盤快捷鍵",
+  "scChild": "新增子節點並立即輸入",
+  "scSibling": "新增同層節點／確認編輯",
+  "scNewline": "節點文字內換行",
+  "scFold": "收合／展開分支",
+  "scEdit": "編輯目前節點",
+  "scNav": "依方向鍵切換鄰近節點",
+  "scMove": "上移／下移同層順序",
+  "scDelete": "刪除節點（支援復原）",
+  "scUndo": "復原／重做",
+  "scFit": "自動置中適應視窗",
+  "scFind": "快速搜尋節點",
+  "scSave": "下載離線版 HTML",
+  "privacyNotice": "所有心智圖 100% 儲存在瀏覽器本機，不會上傳任何內容，匯出完全無浮水印。",
+  "backupTitle": "本機資料備份",
+  "backupDesc": "建議隨時匯出單一 JSON 檔保存所有心智圖，換裝置或清快取也能一鍵還原。",
+  "newTopic": "新想法",
+  "centralTopic": "中心主題",
+  "rootCannotDelete": "中心主題無法刪除。",
+  "nodeDeleted": "已刪除節點，按 Ctrl+Z 可復原。",
+  "copied": "已複製到剪貼簿。",
+  "copyFailed": "瀏覽器阻擋自動複製，請手動全選複製。",
+  "exportedSvg": "已下載 SVG 向量圖。",
+  "exportedPng": "已下載 PNG 高清圖片。",
+  "exportedMd": "已下載 Markdown 大綱。",
+  "exportedJson": "已匯出 JSON 檔案。",
+  "exportedAllJson": "已備份全部心智圖。",
+  "exportPngFailed": "此瀏覽器暫時無法轉換 PNG，建議改用 SVG。",
+  "importedCount": "已匯入 {n} 張心智圖。",
+  "importFailed": "JSON 格式無效，原有心智圖已完整保留。",
+  "duplicateBtn": "複製",
+  "deleteBtn": "刪除",
+  "openBtn": "開啟",
+  "nodesCount": "{n} 個節點",
+  "mapDeleted": "已刪除心智圖。",
+  "keepOneMap": "至少需要保留一張心智圖。",
+  "confirmDeleteMap": "確定刪除此心智圖？刪除後無法復原。",
+  "confirmDeleteBtn": "確定刪除？",
+  "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+  "shareToolBtn": "分享這個工具",
+  "copiedToolLink": "已複製工具連結。",
+  "samplePlanTitle": "產品發布企劃",
+  "sampleStudyTitle": "深度工作讀書筆記",
+  "noMatch": "0 / 0",
+  "addChildAria": "新增子節點",
+  "foldAria": "收合分支",
+  "expandAria": "展開分支",
+  "createdPrefix": "副本："
+};
+
+const messages = {};
+for (const [code, base] of Object.entries(baseMessages)) {
+  messages[code] = Object.assign({}, base, code === 'zh-TW' ? appZhTW : appEn);
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure mind map data model, auto-layout engine, exporters, and safe local persistence.
+// Zero DOM coupling except optional text measurement callback.
+const MindMapCore = (() => {
+  const STORAGE_KEY = 'mind-map.workspace.v1';
+  const BRANCH_COLORS = [
+    '#345747', // Pine sage
+    '#3b6380', // Deep slate blue
+    '#a65d43', // Terracotta
+    '#8f722e', // Warm ochre
+    '#6c5377', // Muted plum
+    '#3d726e', // Mineral teal
+    '#8c515c', // Dusty rosewood
+    '#566b43'  // Moss olive
+  ];
+
+  const VALID_LAYOUTS = ['balanced', 'right', 'org'];
+
+  let idSeq = 0;
+  function makeId(prefix = 'n') {
+    idSeq += 1;
+    return prefix + '_' + Date.now().toString(36) + '_' + idSeq.toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function makeNode(text, children = [], collapsed = false) {
+    return { id: makeId('n'), text: String(text ?? ''), collapsed: Boolean(collapsed), children };
+  }
+
+  function createSamplePlan(lang) {
+    const isZh = lang === 'zh-TW';
+    const root = isZh
+      ? makeNode('產品發布企劃', [
+          makeNode('目標與定位', [
+            makeNode('核心受眾：知識工作者'),
+            makeNode('一句話價值：打開即畫'),
+            makeNode('零門檻・免登入')
+          ]),
+          makeNode('核心功能（80/20）', [
+            makeNode('Tab / Enter 極速展開'),
+            makeNode('三種自動排版引擎'),
+            makeNode('SVG / PNG / MD 匯出', [
+              makeNode('完全無浮水印'),
+              makeNode('無限張數本地保存')
+            ])
+          ]),
+          makeNode('推廣節奏', [
+            makeNode('第 1 週：內部試用收集回饋'),
+            makeNode('第 2 週：公開 Beta 測試'),
+            makeNode('第 3 週：社群演示短片')
+          ]),
+          makeNode('驗收指標', [
+            makeNode('首屏 3 秒內可互動'),
+            makeNode('桌機與手機零破版'),
+            makeNode('斷網離線單檔完整可用')
+          ])
+        ])
+      : makeNode('Product Launch Plan', [
+          makeNode('Goals & Positioning', [
+            makeNode('Audience: thinkers & teams'),
+            makeNode('One-line value: open & map'),
+            makeNode('Zero login friction')
+          ]),
+          makeNode('Core Scope (80/20)', [
+            makeNode('Tab / Enter rapid outlining'),
+            makeNode('3 clean auto-layout modes'),
+            makeNode('SVG / PNG / MD export', [
+              makeNode('Zero watermarks'),
+              makeNode('Unlimited local boards')
+            ])
+          ]),
+          makeNode('Launch Timeline', [
+            makeNode('Week 1: internal dogfooding'),
+            makeNode('Week 2: public Beta release'),
+            makeNode('Week 3: short keyboard demo')
+          ]),
+          makeNode('Success Metrics', [
+            makeNode('Interactive in under 3s'),
+            makeNode('Desktop & mobile RWD clean'),
+            makeNode('Full offline HTML fidelity')
+          ])
+        ]);
+
+    return {
+      id: makeId('m'),
+      title: root.text,
+      layout: 'balanced',
+      isSample: true,
+      sampleKind: 'plan',
+      sampleLang: isZh ? 'zh-TW' : 'en',
+      updatedAt: Date.now(),
+      root
+    };
+  }
+
+  function createSampleStudy(lang) {
+    const isZh = lang === 'zh-TW';
+    const root = isZh
+      ? makeNode('深度工作讀書筆記', [
+          makeNode('核心觀點', [
+            makeNode('注意力是稀缺資產'),
+            makeNode('專注強度 × 時間 ＝ 產出品質')
+          ]),
+          makeNode('四大執行策略', [
+            makeNode('雙峰／節奏式排程'),
+            makeNode('建立開工儀式'),
+            makeNode('區分深度與浮淺工作')
+          ]),
+          makeNode('本週行動清單', [
+            makeNode('上午保留 90 分鐘無通知'),
+            makeNode('收件匣固定午晚處理')
+          ])
+        ])
+      : makeNode('Deep Work Notes', [
+          makeNode('Core Idea', [
+            makeNode('Focus is a scarce asset'),
+            makeNode('Output = Time × Intensity')
+          ]),
+          makeNode('Four Strategies', [
+            makeNode('Rhythmic time blocking'),
+            makeNode('Clear shutdown ritual'),
+            makeNode('Batch shallow tasks')
+          ]),
+          makeNode('This Week Actions', [
+            makeNode('Protect 90-min morning block'),
+            makeNode('Check inbox twice a day')
+          ])
+        ]);
+
+    return {
+      id: makeId('m'),
+      title: root.text,
+      layout: 'right',
+      isSample: false,
+      sampleKind: 'study',
+      sampleLang: isZh ? 'zh-TW' : 'en',
+      updatedAt: Date.now(),
+      root
+    };
+  }
+
+  function createBlankMap(centralText) {
+    const title = String(centralText || 'Central Topic').trim() || 'Central Topic';
+    return {
+      id: makeId('m'),
+      title,
+      layout: 'balanced',
+      isSample: false,
+      updatedAt: Date.now(),
+      root: makeNode(title, [])
+    };
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function countNodes(node) {
+    if (!node) return 0;
+    let total = 1;
+    for (const c of node.children || []) total += countNodes(c);
+    return total;
+  }
+
+  function countDescendants(node) {
+    return Math.max(0, countNodes(node) - 1);
+  }
+
+  function findNodeInfo(root, targetId, parent = null, index = -1, depth = 0, branchIndex = -1) {
+    if (!root) return null;
+    if (root.id === targetId) return { node: root, parent, index, depth, branchIndex };
+    const kids = root.children || [];
+    for (let i = 0; i < kids.length; i++) {
+      const nextBranch = depth === 0 ? i : branchIndex;
+      const found = findNodeInfo(kids[i], targetId, root, i, depth + 1, nextBranch);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function findPathToNode(root, targetId, trail = []) {
+    if (!root) return null;
+    const next = [...trail, root];
+    if (root.id === targetId) return next;
+    for (const c of root.children || []) {
+      const found = findPathToNode(c, targetId, next);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function expandAncestors(root, targetId) {
+    const path = findPathToNode(root, targetId);
+    if (!path) return false;
+    let changed = false;
+    for (let i = 0; i < path.length - 1; i++) {
+      if (path[i].collapsed) {
+        path[i].collapsed = false;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function setAllCollapsed(node, collapsed, isRoot = true) {
+    if (!node) return;
+    if (!isRoot && node.children?.length) node.collapsed = collapsed;
+    for (const c of node.children || []) setAllCollapsed(c, collapsed, false);
+  }
+
+  function hasAnyExpandedBranch(node, isRoot = true) {
+    if (!node) return false;
+    if (!isRoot && node.children?.length && !node.collapsed) return true;
+    for (const c of node.children || []) {
+      if (hasAnyExpandedBranch(c, false)) return true;
+    }
+    return false;
+  }
+
+  function sanitizeNode(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const text = typeof raw.text === 'string' ? raw.text.slice(0, 1000) : '';
+    const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.id) ? raw.id : makeId('n');
+    const children = [];
+    if (Array.isArray(raw.children)) {
+      for (const c of raw.children) {
+        const clean = sanitizeNode(c);
+        if (clean) children.push(clean);
+      }
+    }
+    return { id, text, collapsed: Boolean(raw.collapsed), children };
+  }
+
+  function reassignIds(node) {
+    node.id = makeId('n');
+    for (const c of node.children || []) reassignIds(c);
+    return node;
+  }
+
+  function sanitizeMap(raw, fallbackTitle = 'Mind Map') {
+    if (!raw || typeof raw !== 'object') return null;
+    const root = sanitizeNode(raw.root);
+    if (!root) return null;
+    const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.id) ? raw.id : makeId('m');
+    const title = typeof raw.title === 'string' && raw.title.trim()
+      ? raw.title.trim().slice(0, 120)
+      : (root.text.trim() || fallbackTitle);
+    const layout = VALID_LAYOUTS.includes(raw.layout) ? raw.layout : 'balanced';
+    return {
+      id,
+      title,
+      layout,
+      isSample: Boolean(raw.isSample),
+      sampleKind: typeof raw.sampleKind === 'string' ? raw.sampleKind : undefined,
+      sampleLang: typeof raw.sampleLang === 'string' ? raw.sampleLang : undefined,
+      updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now(),
+      root
+    };
+  }
+
+  function loadWorkspace(defaultLang) {
+    try {
+      const raw = localStorage.getItem('archive:mind-map:v002:' + STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.maps) || !parsed.maps.length) return null;
+      const maps = [];
+      for (const item of parsed.maps) {
+        const m = sanitizeMap(item);
+        if (m) maps.push(m);
+      }
+      if (!maps.length) return null;
+      const activeId = maps.some(m => m.id === parsed.activeId) ? parsed.activeId : maps[0].id;
+      return { activeId, maps };
+    } catch {
+      return null;
+    }
+  }
+
+  function saveWorkspace(workspace) {
+    try {
+      localStorage.setItem('archive:mind-map:v002:' + STORAGE_KEY, JSON.stringify({
+        version: 1,
+        activeId: workspace.activeId,
+        maps: workspace.maps
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function createDefaultWorkspace(lang) {
+    const sample = createSamplePlan(lang);
+    return { activeId: sample.id, maps: [sample] };
+  }
+
+  // Fallback pure-JS text estimator (used in headless Node tests when DOM measurer is absent)
+  function defaultMeasure(text, depth) {
+    const maxW = depth === 0 ? 250 : depth === 1 ? 210 : 196;
+    const minW = depth === 0 ? 124 : 78;
+    const fontSize = depth === 0 ? 18 : depth === 1 ? 15.4 : 14.2;
+    const padX = depth === 0 ? 44 : depth === 1 ? 32 : 24;
+    const padY = depth === 0 ? 24 : depth === 1 ? 18 : 12;
+    const lineH = Math.round(fontSize * 1.42);
+    const lines = String(text || ' ').split('\n');
+    let maxLineW = 0;
+    let totalLines = 0;
+    const innerMax = maxW - padX;
+    for (const rawLine of lines) {
+      let w = 0;
+      for (const ch of rawLine) {
+        const code = ch.codePointAt(0) || 0;
+        w += code > 0x2e80 ? fontSize * 1.02 : fontSize * 0.56;
+      }
+      const wrapped = Math.max(1, Math.ceil(Math.max(w, 1) / Math.max(innerMax, 40)));
+      totalLines += wrapped;
+      maxLineW = Math.max(maxLineW, Math.min(w, innerMax));
+    }
+    return {
+      width: Math.round(Math.max(minW, Math.min(maxW, maxLineW + padX + 6))),
+      height: Math.round(Math.max(depth === 0 ? 50 : depth === 1 ? 38 : 32, totalLines * lineH + padY))
+    };
+  }
+
+  // Deterministic non-overlapping auto-layout for balanced / right / org modes.
+  function computeLayout(map, measureFn) {
+    const measure = typeof measureFn === 'function' ? measureFn : defaultMeasure;
+    const mode = VALID_LAYOUTS.includes(map.layout) ? map.layout : 'balanced';
+    const sizes = new Map();
+    const subtreeH = new Map();
+    const subtreeW = new Map();
+
+    const H_GAP = 56;
+    const V_GAP = 16;
+    const BRANCH_GAP = 26;
+    const ORG_H_GAP = 20;
+    const ORG_V_GAP = 54;
+
+    function visibleChildren(node) {
+      return node.collapsed ? [] : (node.children || []);
+    }
+
+    function measureTree(node, depth) {
+      const sz = measure(node.text, depth);
+      sizes.set(node.id, sz);
+      const kids = visibleChildren(node);
+      if (!kids.length) {
+        subtreeH.set(node.id, sz.height);
+        subtreeW.set(node.id, sz.width);
+        return;
+      }
+      let sumH = 0;
+      let sumW = 0;
+      const gap = depth === 0 ? BRANCH_GAP : V_GAP;
+      for (let i = 0; i < kids.length; i++) {
+        measureTree(kids[i], depth + 1);
+        sumH += subtreeH.get(kids[i].id) + (i > 0 ? gap : 0);
+        sumW += subtreeW.get(kids[i].id) + (i > 0 ? ORG_H_GAP : 0);
+      }
+      subtreeH.set(node.id, Math.max(sz.height, sumH));
+      subtreeW.set(node.id, Math.max(sz.width, sumW));
+    }
+
+    measureTree(map.root, 0);
+
+    const nodes = [];
+    const edges = [];
+
+    function placeHorizontal(node, depth, dir, anchorX, centerY, color) {
+      const sz = sizes.get(node.id);
+      const x = dir > 0 ? anchorX : anchorX - sz.width;
+      const y = centerY - sz.height / 2;
+      const placed = {
+        id: node.id,
+        node,
+        text: node.text,
+        depth,
+        dir,
+        color,
+        x: Math.round(x),
+        y: Math.round(y),
+        width: sz.width,
+        height: sz.height,
+        cx: Math.round(x + sz.width / 2),
+        cy: Math.round(y + sz.height / 2),
+        collapsed: Boolean(node.collapsed),
+        hasChildren: Boolean(node.children?.length),
+        descendantCount: countDescendants(node)
+      };
+      nodes.push(placed);
+
+      const kids = visibleChildren(node);
+      if (!kids.length) return placed;
+      const gap = V_GAP;
+      const totalH = kids.reduce((acc, k, idx) => acc + subtreeH.get(k.id) + (idx > 0 ? gap : 0), 0);
+      let cursorY = centerY - totalH / 2;
+      const childAnchorX = dir > 0 ? (x + sz.width + H_GAP) : (x - H_GAP);
+
+      for (const kid of kids) {
+        const kh = subtreeH.get(kid.id);
+        const kcy = cursorY + kh / 2;
+        const kidNode = placeHorizontal(kid, depth + 1, dir, childAnchorX, kcy, color);
+        edges.push({
+          fromId: node.id,
+          toId: kid.id,
+          color,
+          depth: depth + 1,
+          x1: dir > 0 ? placed.x + placed.width : placed.x,
+          y1: placed.cy,
+          x2: dir > 0 ? kidNode.x : kidNode.x + kidNode.width,
+          y2: kidNode.cy,
+          orientation: 'h',
+          dir
+        });
+        cursorY += kh + gap;
+      }
+      return placed;
+    }
+
+    function placeOrg(node, depth, centerX, topY, color) {
+      const sz = sizes.get(node.id);
+      const x = centerX - sz.width / 2;
+      const y = topY;
+      const placed = {
+        id: node.id,
+        node,
+        text: node.text,
+        depth,
+        dir: 0,
+        color,
+        x: Math.round(x),
+        y: Math.round(y),
+        width: sz.width,
+        height: sz.height,
+        cx: Math.round(x + sz.width / 2),
+        cy: Math.round(y + sz.height / 2),
+        collapsed: Boolean(node.collapsed),
+        hasChildren: Boolean(node.children?.length),
+        descendantCount: countDescendants(node)
+      };
+      nodes.push(placed);
+
+      const kids = visibleChildren(node);
+      if (!kids.length) return placed;
+      const totalW = kids.reduce((acc, k, idx) => acc + subtreeW.get(k.id) + (idx > 0 ? ORG_H_GAP : 0), 0);
+      let cursorX = centerX - totalW / 2;
+      const childTopY = topY + sz.height + ORG_V_GAP;
+
+      for (let i = 0; i < kids.length; i++) {
+        const kid = kids[i];
+        const kw = subtreeW.get(kid.id);
+        const kColor = depth === 0 ? BRANCH_COLORS[i % BRANCH_COLORS.length] : color;
+        const kidPlaced = placeOrg(kid, depth + 1, cursorX + kw / 2, childTopY, kColor);
+        edges.push({
+          fromId: node.id,
+          toId: kid.id,
+          color: kColor,
+          depth: depth + 1,
+          x1: placed.cx,
+          y1: placed.y + placed.height,
+          x2: kidPlaced.cx,
+          y2: kidPlaced.y,
+          orientation: 'v',
+          dir: 0
+        });
+        cursorX += kw + ORG_H_GAP;
+      }
+      return placed;
+    }
+
+    if (mode === 'org') {
+      placeOrg(map.root, 0, 0, 0, BRANCH_COLORS[0]);
+    } else {
+      const rsz = sizes.get(map.root.id);
+      const rootPlaced = {
+        id: map.root.id,
+        node: map.root,
+        text: map.root.text,
+        depth: 0,
+        dir: 0,
+        color: BRANCH_COLORS[0],
+        x: Math.round(-rsz.width / 2),
+        y: Math.round(-rsz.height / 2),
+        width: rsz.width,
+        height: rsz.height,
+        cx: 0,
+        cy: 0,
+        collapsed: Boolean(map.root.collapsed),
+        hasChildren: Boolean(map.root.children?.length),
+        descendantCount: countDescendants(map.root)
+      };
+      nodes.push(rootPlaced);
+
+      const kids = visibleChildren(map.root);
+      const rightItems = [];
+      const leftItems = [];
+      if (mode === 'right') {
+        kids.forEach((k, i) => rightItems.push({ node: k, i }));
+      } else {
+        // Balanced partition by subtree height weight for clean symmetry
+        let rightWeight = 0;
+        let leftWeight = 0;
+        kids.forEach((k, i) => {
+          const w = subtreeH.get(k.id);
+          if (rightWeight <= leftWeight) {
+            rightItems.push({ node: k, i });
+            rightWeight += w + BRANCH_GAP;
+          } else {
+            leftItems.push({ node: k, i });
+            leftWeight += w + BRANCH_GAP;
+          }
+        });
+      }
+
+      const layoutSide = (items, dir) => {
+        if (!items.length) return;
+        const totalH = items.reduce((acc, it, idx) => acc + subtreeH.get(it.node.id) + (idx > 0 ? BRANCH_GAP : 0), 0);
+        let cursorY = -totalH / 2;
+        const anchorX = dir > 0 ? (rootPlaced.x + rootPlaced.width + H_GAP) : (rootPlaced.x - H_GAP);
+        for (const it of items) {
+          const kh = subtreeH.get(it.node.id);
+          const color = BRANCH_COLORS[it.i % BRANCH_COLORS.length];
+          const child = placeHorizontal(it.node, 1, dir, anchorX, cursorY + kh / 2, color);
+          edges.push({
+            fromId: map.root.id,
+            toId: it.node.id,
+            color,
+            depth: 1,
+            x1: dir > 0 ? rootPlaced.x + rootPlaced.width : rootPlaced.x,
+            y1: rootPlaced.cy,
+            x2: dir > 0 ? child.x : child.x + child.width,
+            y2: child.cy,
+            orientation: 'h',
+            dir
+          });
+          cursorY += kh + BRANCH_GAP;
+        }
+      };
+
+      layoutSide(rightItems, 1);
+      layoutSide(leftItems, -1);
+    }
+
+    // Normalize coordinates so top-left starts at (pad, pad)
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + n.width);
+      maxY = Math.max(maxY, n.y + n.height);
+    }
+    const pad = 64;
+    const shiftX = -minX + pad;
+    const shiftY = -minY + pad;
+    for (const n of nodes) {
+      n.x += shiftX;
+      n.y += shiftY;
+      n.cx += shiftX;
+      n.cy += shiftY;
+    }
+    for (const e of edges) {
+      e.x1 += shiftX;
+      e.y1 += shiftY;
+      e.x2 += shiftX;
+      e.y2 += shiftY;
+    }
+    return {
+      nodes,
+      edges,
+      width: Math.round((maxX - minX) + pad * 2),
+      height: Math.round((maxY - minY) + pad * 2)
+    };
+  }
+
+  function edgePath(e) {
+    if (e.orientation === 'v') {
+      const my = Math.round((e.y1 + e.y2) / 2);
+      return `M ${e.x1} ${e.y1} C ${e.x1} ${my}, ${e.x2} ${my}, ${e.x2} ${e.y2}`;
+    }
+    const dx = Math.abs(e.x2 - e.x1);
+    const offset = Math.max(22, Math.round(dx * 0.5));
+    const c1x = e.dir > 0 ? e.x1 + offset : e.x1 - offset;
+    const c2x = e.dir > 0 ? e.x2 - offset : e.x2 + offset;
+    return `M ${e.x1} ${e.y1} C ${c1x} ${e.y1}, ${c2x} ${e.y2}, ${e.x2} ${e.y2}`;
+  }
+
+  function escapeXml(str) {
+    return String(str ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+  }
+
+  function wrapLinesForSvg(text, maxWidth, fontSize) {
+    const rawLines = String(text || ' ').split('\n');
+    const out = [];
+    for (const line of rawLines) {
+      if (!line) {
+        out.push('');
+        continue;
+      }
+      let cur = '';
+      let curW = 0;
+      for (const ch of line) {
+        const code = ch.codePointAt(0) || 0;
+        const cw = code > 0x2e80 ? fontSize * 1.02 : fontSize * 0.57;
+        if (cur && curW + cw > maxWidth) {
+          out.push(cur);
+          cur = ch;
+          curW = cw;
+        } else {
+          cur += ch;
+          curW += cw;
+        }
+      }
+      if (cur) out.push(cur);
+    }
+    return out.length ? out : [''];
+  }
+
+  // Generate standalone, watermark-free SVG string.
+  function toSvg(map, layout) {
+    const bg = '#f5f3ec';
+    const parts = [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}" role="img" aria-label="${escapeXml(map.title)}">`,
+      `<rect width="${layout.width}" height="${layout.height}" fill="${bg}"/>`,
+      '<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
+    ];
+    for (const e of layout.edges) {
+      const sw = e.depth === 1 ? 2.8 : e.depth === 2 ? 2.0 : 1.5;
+      parts.push(`<path d="${edgePath(e)}" stroke="${e.color}" stroke-width="${sw}" stroke-opacity="0.78"/>`);
+    }
+    parts.push('</g>');
+    parts.push('<g font-family="system-ui, -apple-system, Segoe UI, PingFang TC, Noto Sans TC, sans-serif">');
+    for (const n of layout.nodes) {
+      const isRoot = n.depth === 0;
+      const isBranch = n.depth === 1;
+      const rx = isRoot ? 14 : isBranch ? 11 : 8;
+      const fill = isRoot ? '#345747' : '#fffef9';
+      const stroke = isRoot ? '#345747' : (isBranch ? n.color : '#bfbcb0');
+      const sw = isRoot ? 1.5 : isBranch ? 1.8 : 1.2;
+      const textColor = isRoot ? '#fffef9' : '#26312a';
+      const fontSize = isRoot ? 17 : isBranch ? 15 : 13.5;
+      const fontWeight = isRoot ? 700 : isBranch ? 600 : 500;
+      const lineH = fontSize * 1.38;
+
+      parts.push(`<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`);
+      if (!isRoot && !isBranch) {
+        // Subtle left accent bar matching HTML UI
+        parts.push(`<rect x="${n.x + 1}" y="${n.y + 4}" width="3.5" height="${Math.max(8, n.height - 8)}" rx="1.75" fill="${n.color}"/>`);
+      }
+
+      const maxTextW = Math.max(40, n.width - (isRoot ? 32 : 22));
+      const lines = wrapLinesForSvg(n.text || ' ', maxTextW, fontSize);
+      const startY = n.cy - ((lines.length - 1) * lineH) / 2;
+      parts.push(`<text x="${n.cx}" y="${startY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-size="${fontSize}" font-weight="${fontWeight}">`);
+      lines.forEach((ln, idx) => {
+        const y = startY + idx * lineH;
+        parts.push(`<tspan x="${n.cx}" y="${y.toFixed(1)}">${escapeXml(ln)}</tspan>`);
+      });
+      parts.push('</text>');
+
+      if (n.collapsed && n.descendantCount > 0) {
+        const bx = n.dir < 0 ? n.x - 14 : n.x + n.width + 14;
+        parts.push(`<circle cx="${bx}" cy="${n.cy}" r="11" fill="${n.color}"/>`);
+        parts.push(`<text x="${bx}" y="${n.cy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="11" font-weight="700">+${n.descendantCount}</text>`);
+      }
+    }
+    parts.push('</g></svg>');
+    return parts.join('\n');
+  }
+
+  function toMarkdown(map) {
+    const out = [];
+    const root = map.root;
+    out.push('# ' + (root.text || map.title).replaceAll('\n', ' '));
+    out.push('');
+    const walk = (node, depth) => {
+      const cleanText = String(node.text || '').replaceAll('\n', ' ').trim();
+      if (depth === 1) {
+        out.push('## ' + (cleanText || 'Untitled'));
+        out.push('');
+      } else {
+        const indent = '  '.repeat(Math.max(0, depth - 2));
+        out.push(`${indent}- ${cleanText || 'Untitled'}`);
+      }
+      for (const c of node.children || []) walk(c, depth + 1);
+      if (depth === 1 && node.children?.length) out.push('');
+    };
+    for (const c of root.children || []) walk(c, 1);
+    return out.join('\n').trim() + '\n';
+  }
+
+  function parseImportedJson(text) {
+    let data;
+    try { data = JSON.parse(text); } catch { throw Error('Invalid JSON'); }
+    const imported = [];
+    const candidates = Array.isArray(data?.maps)
+      ? data.maps
+      : (data?.map ? [data.map] : (data?.root ? [data] : []));
+    for (const raw of candidates) {
+      const clean = sanitizeMap(raw);
+      if (!clean) continue;
+      clean.id = makeId('m');
+      clean.isSample = false;
+      clean.updatedAt = Date.now();
+      reassignIds(clean.root);
+      imported.push(clean);
+    }
+    if (!imported.length) throw Error('No valid mind map found');
+    return imported;
+  }
+
+  function slugFilename(name, ext) {
+    const base = String(name || 'mind-map')
+      .trim()
+      .replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 60) || 'mind-map';
+    return `${base}.${ext}`;
+  }
+
+  return {
+    BRANCH_COLORS,
+    VALID_LAYOUTS,
+    makeId,
+    makeNode,
+    clone,
+    createSamplePlan,
+    createSampleStudy,
+    createBlankMap,
+    createDefaultWorkspace,
+    loadWorkspace,
+    saveWorkspace,
+    countNodes,
+    countDescendants,
+    findNodeInfo,
+    findPathToNode,
+    expandAncestors,
+    setAllCollapsed,
+    hasAnyExpandedBranch,
+    sanitizeMap,
+    reassignIds,
+    computeLayout,
+    edgePath,
+    toSvg,
+    toMarkdown,
+    parseImportedJson,
+    slugFilename
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = { MindMapCore };
+</script>
+<script>
+'use strict';
+
+const BETA = true;
+const el = id => document.getElementById(id);
+const langStorageKey = 'mind-map.language';
+const language = el('language');
+const helpDialog = el('helpDialog');
+const mapsDialog = el('mapsDialog');
+const exportDialog = el('exportDialog');
+const toast = el('toast');
+const canvasPane = el('canvasPane');
+const stage = el('stage');
+const linksLayer = el('linksLayer');
+const nodesLayer = el('nodesLayer');
+const outlinePane = el('outlinePane');
+const outlineList = el('outlineList');
+const searchBar = el('searchBar');
+const searchInput = el('searchInput');
+
+let toastTimer = 0;
+function showToast(message, durationMs = 2000) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+// Language resolution (URL ?lang -> saved -> browser primary -> English)
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:mind-map:v002:' + langStorageKey)); } catch {}
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+function tDict() {
+  return messages[currentLang()] || messages.en;
+}
+function tr(key, vars) {
+  let str = tDict()[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
+  }
+  return str;
+}
+
+el('version').textContent = RELEASE + (BETA ? ' · Beta' : '');
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+// Offscreen measurer for crisp wrapping across CJK & Latin fonts
+const measurer = document.createElement('div');
+measurer.className = 'mm-measure';
+measurer.setAttribute('aria-hidden', 'true');
+document.body.appendChild(measurer);
+
+function measureNodeBox(text, depth) {
+  const isRoot = depth === 0;
+  const isBranch = depth === 1;
+  measurer.style.maxWidth = isRoot ? '260px' : isBranch ? '220px' : '206px';
+  measurer.style.minWidth = isRoot ? '118px' : '72px';
+  measurer.style.padding = isRoot ? '12px 22px' : isBranch ? '9px 16px' : '6px 12px';
+  measurer.style.fontSize = isRoot ? '1.12rem' : isBranch ? '0.96rem' : '0.89rem';
+  measurer.style.fontWeight = isRoot ? '700' : isBranch ? '600' : '500';
+  measurer.textContent = (text && text.trim()) ? text : ' ';
+  const rect = measurer.getBoundingClientRect();
+  return {
+    width: Math.max(isRoot ? 118 : 74, Math.ceil(rect.width) + 4),
+    height: Math.max(isRoot ? 50 : isBranch ? 38 : 32, Math.ceil(rect.height) + 2)
+  };
+}
+
+// Workspace State & History
+let workspace = MindMapCore.loadWorkspace(currentLang()) || MindMapCore.createDefaultWorkspace(currentLang());
+let selectedId = activeMap().root.id;
+let editingId = null;
+let editingOriginalText = '';
+let lastLayout = null;
+let undoStack = [];
+let redoStack = [];
+const MAX_HISTORY = 60;
+
+// Viewport transform (pan & zoom)
+let view = { x: 0, y: 0, scale: 1 };
+let outlineOpen = false;
+let searchQuery = '';
+let searchMatches = [];
+let searchCursor = 0;
+
+function activeMap() {
+  return workspace.maps.find(m => m.id === workspace.activeId) || workspace.maps[0];
+}
+
+function isMindMapEditing() {
+  return Boolean(editingId) || mapsDialog.open || exportDialog.open;
+}
+
+function persist() {
+  const m = activeMap();
+  m.updatedAt = Date.now();
+  m.title = (m.root.text || '').trim().replaceAll('\n', ' ').slice(0, 80) || tr('centralTopic');
+  MindMapCore.saveWorkspace(workspace);
+}
+
+function pushUndo() {
+  const snap = { root: MindMapCore.clone(activeMap().root), selectedId };
+  undoStack.push(snap);
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack = [];
+  updateUndoButtons();
+}
+
+function resetHistory() {
+  undoStack = [];
+  redoStack = [];
+  updateUndoButtons();
+}
+
+function updateUndoButtons() {
+  el('undoBtn').disabled = undoStack.length === 0;
+  el('redoBtn').disabled = redoStack.length === 0;
+}
+
+function markMapModified(map) {
+  if (map.isSample) map.isSample = false;
+}
+
+// Localization & UI labels
+function applyTranslations() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.docTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('mapsClose').setAttribute('aria-label', t.close);
+  el('exportClose').setAttribute('aria-label', t.close);
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] !== undefined) node.textContent = t[key];
+  }
+  for (const node of document.querySelectorAll('[data-title]')) {
+    const key = node.dataset.title;
+    if (t[key] !== undefined) node.title = t[key];
+  }
+  for (const node of document.querySelectorAll('[data-aria]')) {
+    const key = node.dataset.aria;
+    if (t[key] !== undefined) node.setAttribute('aria-label', t[key]);
+  }
+  for (const node of document.querySelectorAll('[data-placeholder]')) {
+    const key = node.dataset.placeholder;
+    if (t[key] !== undefined) node.setAttribute('placeholder', t[key]);
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: 'mind-map', v: typeof RELEASE === 'string' ? RELEASE : '', lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  // If the sole open map is still the untouched default sample, localize it automatically for convenience.
+  const m = activeMap();
+  if (m && m.isSample && m.sampleKind === 'plan' && m.sampleLang !== (code === 'zh-TW' ? 'zh-TW' : 'en')) {
+    const refreshed = MindMapCore.createSamplePlan(code);
+    refreshed.id = m.id;
+    const idx = workspace.maps.indexOf(m);
+    if (idx !== -1) workspace.maps[idx] = refreshed;
+    selectedId = refreshed.root.id;
+    resetHistory();
+    renderAll(true);
+    return;
+  }
+
+  updateChrome();
+}
+
+function updateChrome() {
+  const m = activeMap();
+  const total = MindMapCore.countNodes(m.root);
+  el('currentMapName').textContent = m.title;
+  el('nodeStats').textContent = tr('nodesCount', { n: total });
+  el('layoutSelect').value = m.layout;
+  const anyExpanded = MindMapCore.hasAnyExpandedBranch(m.root);
+  const foldSpan = el('toggleFoldAllBtn').querySelector('span');
+  if (foldSpan) foldSpan.textContent = tr(anyExpanded ? 'btnFoldAll' : 'btnUnfoldAll');
+  el('deleteNodeBtn').disabled = selectedId === m.root.id;
+  updateUndoButtons();
+}
+
+// Canvas Rendering
+function applyTransform() {
+  stage.style.transform = `translate3d(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px, 0) scale(${view.scale.toFixed(3)})`;
+  el('zoomFitBtn').textContent = `${Math.round(view.scale * 100)}%`;
+}
+
+function fitToView(animated = false, allowTiny = false) {
+  if (!lastLayout) return;
+  const cw = canvasPane.clientWidth;
+  const ch = canvasPane.clientHeight;
+  if (cw < 10 || ch < 10) return;
+  const padX = cw < 600 ? 28 : 48;
+  const padY = cw < 600 ? 44 : 48;
+  const scaleX = (cw - padX) / Math.max(lastLayout.width, 1);
+  const scaleY = (ch - padY) / Math.max(lastLayout.height, 1);
+  const fitScale = Math.max(0.18, Math.min(1.18, Math.min(scaleX, scaleY)));
+  // On narrow phone screens, keep initial view readable (>= 82%) centered on selected/root node instead of 23% ant text.
+  if (!allowTiny && cw < 640 && fitScale < 0.82) {
+    const targetScale = 0.85;
+    view.scale = targetScale;
+    const focusNode = lastLayout.nodes.find(n => n.id === selectedId) || lastLayout.nodes[0];
+    if (focusNode) {
+      view.x = cw / 2 - (focusNode.x + focusNode.width / 2) * targetScale;
+      view.y = ch / 2 - (focusNode.y + focusNode.height / 2) * targetScale;
+    } else {
+      view.x = (cw - lastLayout.width * targetScale) / 2;
+      view.y = (ch - lastLayout.height * targetScale) / 2;
+    }
+  } else {
+    view.scale = fitScale;
+    view.x = (cw - lastLayout.width * fitScale) / 2;
+    view.y = (ch - lastLayout.height * fitScale) / 2;
+  }
+  if (animated) {
+    stage.style.transition = 'transform 0.18s ease-out';
+    setTimeout(() => { stage.style.transition = ''; }, 200);
+  }
+  applyTransform();
+}
+
+function ensureNodeVisible(nodeId) {
+  if (!lastLayout) return;
+  const placed = lastLayout.nodes.find(n => n.id === nodeId);
+  if (!placed) return;
+  const cw = canvasPane.clientWidth;
+  const ch = canvasPane.clientHeight;
+  const left = placed.x * view.scale + view.x;
+  const right = (placed.x + placed.width) * view.scale + view.x;
+  const top = placed.y * view.scale + view.y;
+  const bottom = (placed.y + placed.height) * view.scale + view.y;
+  const m = 48;
+  let moved = false;
+  if (left < m) { view.x += (m - left); moved = true; }
+  else if (right > cw - m) { view.x -= (right - (cw - m)); moved = true; }
+  if (top < m) { view.y += (m - top); moved = true; }
+  else if (bottom > ch - m) { view.y -= (bottom - (ch - m)); moved = true; }
+  if (moved) applyTransform();
+}
+
+function computeSearchMatches() {
+  const q = searchQuery.trim().toLowerCase();
+  searchMatches = [];
+  if (!q) {
+    el('searchCount').textContent = '';
+    return;
+  }
+  const walk = node => {
+    if (String(node.text || '').toLowerCase().includes(q)) searchMatches.push(node.id);
+    for (const c of node.children || []) walk(c);
+  };
+  walk(activeMap().root);
+  if (searchCursor >= searchMatches.length) searchCursor = 0;
+  el('searchCount').textContent = searchMatches.length
+    ? `${searchCursor + 1} / ${searchMatches.length}`
+    : tr('noMatch');
+}
+
+function renderCanvas() {
+  const m = activeMap();
+  const layout = MindMapCore.computeLayout(m, measureNodeBox);
+  lastLayout = layout;
+
+  stage.style.width = layout.width + 'px';
+  stage.style.height = layout.height + 'px';
+  linksLayer.setAttribute('width', String(layout.width));
+  linksLayer.setAttribute('height', String(layout.height));
+  linksLayer.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
+
+  // Render SVG edges
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const edgeFrag = document.createDocumentFragment();
+  for (const e of layout.edges) {
+    const path = document.createElementNS(svgNs, 'path');
+    path.setAttribute('d', MindMapCore.edgePath(e));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', e.color);
+    path.setAttribute('stroke-width', e.depth === 1 ? '2.8' : e.depth === 2 ? '2' : '1.5');
+    path.setAttribute('stroke-opacity', '0.78');
+    path.setAttribute('stroke-linecap', 'round');
+    edgeFrag.appendChild(path);
+  }
+  linksLayer.replaceChildren(edgeFrag);
+
+  // Render HTML nodes
+  const matchSet = new Set(searchMatches);
+  const activeMatchId = searchMatches.length ? searchMatches[searchCursor] : null;
+  const nodeFrag = document.createDocumentFragment();
+
+  for (const n of layout.nodes) {
+    const card = document.createElement('div');
+    card.className = 'mm-node ' + (n.depth === 0 ? 'depth-0' : n.depth === 1 ? 'depth-1' : 'depth-deep');
+    if (n.id === selectedId) card.classList.add('is-selected');
+    if (matchSet.has(n.id)) card.classList.add('is-match');
+    if (n.id === activeMatchId) card.classList.add('is-active-match');
+    card.dataset.id = n.id;
+    card.setAttribute('role', 'treeitem');
+    card.setAttribute('aria-selected', n.id === selectedId ? 'true' : 'false');
+    card.style.left = n.x + 'px';
+    card.style.top = n.y + 'px';
+    card.style.width = n.width + 'px';
+    card.style.height = n.height + 'px';
+    card.style.setProperty('--node-color', n.color);
+
+    if (n.id === editingId) {
+      card.classList.add('is-editing');
+      const input = document.createElement('textarea');
+      input.className = 'mm-node-input';
+      input.value = n.text;
+      input.rows = Math.max(1, n.text.split('\n').length);
+      input.setAttribute('aria-label', n.text || tr('newTopic'));
+      input.addEventListener('pointerdown', ev => ev.stopPropagation());
+      input.addEventListener('input', () => {
+        const info = MindMapCore.findNodeInfo(activeMap().root, n.id);
+        if (info) {
+          info.node.text = input.value;
+          markMapModified(activeMap());
+          const sz = measureNodeBox(input.value, n.depth);
+          card.style.width = Math.max(n.width, sz.width) + 'px';
+          card.style.height = Math.max(n.height, sz.height) + 'px';
+        }
+      });
+      input.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+          ev.preventDefault();
+          commitEdit(true);
+        } else if (ev.key === 'Tab' && !ev.isComposing) {
+          ev.preventDefault();
+          commitEdit(true);
+          addChildNode(selectedId);
+        } else if (ev.key === 'Escape') {
+          ev.preventDefault();
+          cancelEdit();
+        }
+      });
+      input.addEventListener('blur', () => {
+        if (editingId === n.id) commitEdit(false);
+      });
+      card.appendChild(input);
+      nodeFrag.appendChild(card);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'mm-node-label';
+      span.textContent = n.text || ' ';
+      card.appendChild(span);
+
+      card.addEventListener('pointerdown', ev => {
+        // Allow canvas pan if dragging far; otherwise click selects
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+        if (selectedId !== n.id) {
+          selectNode(n.id, false);
+        }
+      });
+      card.addEventListener('dblclick', ev => {
+        ev.stopPropagation();
+        startEdit(n.id, true);
+      });
+      nodeFrag.appendChild(card);
+    }
+
+    // Fold / Expand button on non-root nodes that have children
+    if (n.depth > 0 && n.hasChildren) {
+      const fold = document.createElement('button');
+      fold.type = 'button';
+      fold.className = 'mm-fold-btn' + (n.collapsed ? ' is-collapsed' : '');
+      fold.style.setProperty('--node-color', n.color);
+      if (m.layout === 'org') {
+        fold.style.left = (n.cx - 12) + 'px';
+        fold.style.top = (n.y + n.height - 6) + 'px';
+      } else {
+        fold.style.left = (n.dir < 0 ? n.x - 16 : n.x + n.width - 8) + 'px';
+        fold.style.top = (n.cy - 12) + 'px';
+      }
+      fold.textContent = n.collapsed ? `+${n.descendantCount}` : '−';
+      fold.setAttribute('aria-label', tr(n.collapsed ? 'expandAria' : 'foldAria'));
+      fold.addEventListener('pointerdown', ev => ev.stopPropagation());
+      fold.addEventListener('click', ev => {
+        ev.stopPropagation();
+        toggleFold(n.id);
+      });
+      nodeFrag.appendChild(fold);
+    }
+  }
+
+  nodesLayer.replaceChildren(nodeFrag);
+
+  if (editingId) {
+    const activeInput = nodesLayer.querySelector('.mm-node-input');
+    if (activeInput) {
+      activeInput.focus({ preventScroll: true });
+      activeInput.select();
+    }
+  }
+  applyTransform();
+}
+
+function renderOutline() {
+  if (!outlineOpen) return;
+  const frag = document.createDocumentFragment();
+  const root = activeMap().root;
+
+  const walk = (node, depth, color) => {
+    const row = document.createElement('div');
+    row.className = 'outline-item' + (node.id === selectedId ? ' is-selected' : '');
+    row.style.paddingInlineStart = (8 + depth * 18) + 'px';
+    row.style.setProperty('--item-color', color);
+
+    const dot = document.createElement('span');
+    dot.className = 'outline-bullet';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'outline-input';
+    input.value = node.text.replaceAll('\n', ' ');
+    input.setAttribute('aria-label', node.text || tr('newTopic'));
+    input.addEventListener('focus', () => {
+      if (selectedId !== node.id) {
+        selectedId = node.id;
+        renderCanvas();
+        updateChrome();
+        for (const r of outlineList.querySelectorAll('.outline-item')) r.classList.remove('is-selected');
+        row.classList.add('is-selected');
+      }
+    });
+    input.addEventListener('input', () => {
+      node.text = input.value;
+      markMapModified(activeMap());
+      persist();
+      renderCanvas();
+      updateChrome();
+    });
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'Tab' && !ev.shiftKey && !ev.isComposing) {
+        ev.preventDefault();
+        addChildNode(node.id, true);
+      } else if (ev.key === 'Enter' && !ev.isComposing) {
+        ev.preventDefault();
+        addSiblingNode(node.id, true);
+      }
+    });
+
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'outline-add';
+    add.textContent = '+';
+    add.setAttribute('aria-label', tr('addChildAria'));
+    add.onclick = () => addChildNode(node.id, true);
+
+    row.append(dot, input, add);
+    frag.appendChild(row);
+
+    const kids = node.children || [];
+    for (let i = 0; i < kids.length; i++) {
+      const cColor = depth === 0 ? MindMapCore.BRANCH_COLORS[i % MindMapCore.BRANCH_COLORS.length] : color;
+      walk(kids[i], depth + 1, cColor);
+    }
+  };
+
+  walk(root, 0, MindMapCore.BRANCH_COLORS[0]);
+  outlineList.replaceChildren(frag);
+}
+
+function renderAll(shouldFit = false) {
+  computeSearchMatches();
+  renderCanvas();
+  renderOutline();
+  updateChrome();
+  if (shouldFit) fitToView(false);
+}
+
+// Node Operations
+function selectNode(id, shouldScroll = true) {
+  const info = MindMapCore.findNodeInfo(activeMap().root, id);
+  if (!info) return;
+  if (editingId && editingId !== id) commitEdit(false);
+  selectedId = id;
+  renderCanvas();
+  renderOutline();
+  updateChrome();
+  if (shouldScroll) ensureNodeVisible(id);
+}
+
+function startEdit(id, focusOutline = false) {
+  const info = MindMapCore.findNodeInfo(activeMap().root, id);
+  if (!info) return;
+  if (outlineOpen && focusOutline) {
+    const idx = findOutlineInputIndex(id);
+    const inputs = outlineList.querySelectorAll('.outline-input');
+    if (inputs[idx]) {
+      inputs[idx].focus();
+      inputs[idx].select();
+      return;
+    }
+  }
+  editingId = id;
+  editingOriginalText = info.node.text;
+  renderCanvas();
+}
+
+function findOutlineInputIndex(id) {
+  let idx = -1;
+  let count = 0;
+  const walk = node => {
+    if (node.id === id) idx = count;
+    count++;
+    for (const c of node.children || []) walk(c);
+  };
+  walk(activeMap().root);
+  return idx;
+}
+
+function commitEdit(refocusCanvas = true) {
+  if (!editingId) return;
+  const id = editingId;
+  const info = MindMapCore.findNodeInfo(activeMap().root, id);
+  editingId = null;
+  if (info) {
+    const trimmed = info.node.text.trim();
+    if (!trimmed) {
+      info.node.text = editingOriginalText || tr('newTopic');
+    } else if (trimmed !== editingOriginalText) {
+      markMapModified(activeMap());
+      persist();
+    }
+  }
+  renderAll(false);
+  if (refocusCanvas) canvasPane.focus({ preventScroll: true });
+}
+
+function cancelEdit() {
+  if (!editingId) return;
+  const info = MindMapCore.findNodeInfo(activeMap().root, editingId);
+  if (info) info.node.text = editingOriginalText;
+  editingId = null;
+  renderAll(false);
+  canvasPane.focus({ preventScroll: true });
+}
+
+function addChildNode(parentId = selectedId, focusOutline = false) {
+  if (editingId) commitEdit(false);
+  const m = activeMap();
+  const info = MindMapCore.findNodeInfo(m.root, parentId);
+  if (!info) return;
+  pushUndo();
+  info.node.collapsed = false;
+  const child = MindMapCore.makeNode(tr('newTopic'));
+  info.node.children.push(child);
+  markMapModified(m);
+  selectedId = child.id;
+  persist();
+  renderAll(false);
+  ensureNodeVisible(child.id);
+  startEdit(child.id, focusOutline && outlineOpen);
+}
+
+function addSiblingNode(nodeId = selectedId, focusOutline = false) {
+  if (editingId) commitEdit(false);
+  const m = activeMap();
+  const info = MindMapCore.findNodeInfo(m.root, nodeId);
+  if (!info) return;
+  if (!info.parent) {
+    addChildNode(m.root.id, focusOutline);
+    return;
+  }
+  pushUndo();
+  const sibling = MindMapCore.makeNode(tr('newTopic'));
+  info.parent.children.splice(info.index + 1, 0, sibling);
+  markMapModified(m);
+  selectedId = sibling.id;
+  persist();
+  renderAll(false);
+  ensureNodeVisible(sibling.id);
+  startEdit(sibling.id, focusOutline && outlineOpen);
+}
+
+function deleteSelectedNode() {
+  if (editingId) cancelEdit();
+  const m = activeMap();
+  const info = MindMapCore.findNodeInfo(m.root, selectedId);
+  if (!info) return;
+  if (!info.parent) {
+    showToast(tr('rootCannotDelete'));
+    return;
+  }
+  pushUndo();
+  const siblings = info.parent.children;
+  siblings.splice(info.index, 1);
+  selectedId = siblings[info.index]?.id || siblings[info.index - 1]?.id || info.parent.id;
+  markMapModified(m);
+  persist();
+  renderAll(false);
+  showToast(tr('nodeDeleted'));
+}
+
+function moveSibling(delta) {
+  const m = activeMap();
+  const info = MindMapCore.findNodeInfo(m.root, selectedId);
+  if (!info || !info.parent) return;
+  const nextIdx = info.index + delta;
+  if (nextIdx < 0 || nextIdx >= info.parent.children.length) return;
+  pushUndo();
+  const arr = info.parent.children;
+  const [moved] = arr.splice(info.index, 1);
+  arr.splice(nextIdx, 0, moved);
+  markMapModified(m);
+  persist();
+  renderAll(false);
+  ensureNodeVisible(selectedId);
+}
+
+function toggleFold(nodeId = selectedId) {
+  const m = activeMap();
+  const info = MindMapCore.findNodeInfo(m.root, nodeId);
+  if (!info || !info.parent || !info.node.children?.length) return;
+  pushUndo();
+  info.node.collapsed = !info.node.collapsed;
+  persist();
+  renderAll(false);
+}
+
+function toggleFoldAll() {
+  const m = activeMap();
+  const shouldCollapse = MindMapCore.hasAnyExpandedBranch(m.root);
+  pushUndo();
+  MindMapCore.setAllCollapsed(m.root, shouldCollapse);
+  selectedId = m.root.id;
+  persist();
+  renderAll(true);
+}
+
+function undo() {
+  if (!undoStack.length) return;
+  if (editingId) editingId = null;
+  redoStack.push({ root: MindMapCore.clone(activeMap().root), selectedId });
+  const prev = undoStack.pop();
+  activeMap().root = prev.root;
+  selectedId = (prev.selectedId && MindMapCore.findNodeInfo(activeMap().root, prev.selectedId))
+    ? prev.selectedId : activeMap().root.id;
+  markMapModified(activeMap());
+  persist();
+  renderAll(false);
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  if (editingId) editingId = null;
+  undoStack.push({ root: MindMapCore.clone(activeMap().root), selectedId });
+  const next = redoStack.pop();
+  activeMap().root = next.root;
+  selectedId = (next.selectedId && MindMapCore.findNodeInfo(activeMap().root, next.selectedId))
+    ? next.selectedId : activeMap().root.id;
+  markMapModified(activeMap());
+  persist();
+  renderAll(false);
+}
+
+// Spatial keyboard navigation between rendered node centers
+function navigateByDirection(key) {
+  if (!lastLayout) return;
+  const current = lastLayout.nodes.find(n => n.id === selectedId);
+  if (!current) return;
+  const dxWant = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
+  const dyWant = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const n of lastLayout.nodes) {
+    if (n.id === current.id) continue;
+    const dx = n.cx - current.cx;
+    const dy = n.cy - current.cy;
+    const proj = dx * dxWant + dy * dyWant;
+    if (proj <= 6) continue;
+    const perp = Math.abs(dx * dyWant - dy * dxWant);
+    const score = proj + perp * 2.1;
+    if (score < bestScore) {
+      bestScore = score;
+      best = n;
+    }
+  }
+  if (best) selectNode(best.id, true);
+}
+
+// Zoom / Pan with pointer events (single-finger pan, two-finger pinch zoom)
+const activePointers = new Map();
+let panStart = null;
+let pinchStart = null;
+
+function zoomAt(clientX, clientY, factor) {
+  const rect = canvasPane.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+  const nextScale = Math.max(0.25, Math.min(2.6, view.scale * factor));
+  const ratio = nextScale / view.scale;
+  view.x = px - (px - view.x) * ratio;
+  view.y = py - (py - view.y) * ratio;
+  view.scale = nextScale;
+  applyTransform();
+}
+
+canvasPane.addEventListener('pointerdown', ev => {
+  if (ev.target.closest('.mm-fold-btn, .zoom-dock, .canvas-status, .mm-node-input')) return;
+  activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (activePointers.size === 1) {
+    panStart = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false };
+    pinchStart = null;
+  } else if (activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+    pinchStart = { dist, scale: view.scale, midX, midY, vx: view.x, vy: view.y };
+    panStart = null;
+  }
+});
+
+canvasPane.addEventListener('pointermove', ev => {
+  if (!activePointers.has(ev.pointerId)) return;
+  activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+  if (activePointers.size === 2 && pinchStart) {
+    const pts = [...activePointers.values()];
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+    const rect = canvasPane.getBoundingClientRect();
+    const px = pinchStart.midX - rect.left;
+    const py = pinchStart.midY - rect.top;
+    const nextScale = Math.max(0.25, Math.min(2.6, pinchStart.scale * (dist / pinchStart.dist)));
+    const ratio = nextScale / pinchStart.scale;
+    view.scale = nextScale;
+    view.x = px - (px - pinchStart.vx) * ratio;
+    view.y = py - (py - pinchStart.vy) * ratio;
+    applyTransform();
+    return;
+  }
+
+  if (panStart) {
+    const dx = ev.clientX - panStart.x;
+    const dy = ev.clientY - panStart.y;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      panStart.moved = true;
+      canvasPane.classList.add('is-panning');
+      view.x = panStart.vx + dx;
+      view.y = panStart.vy + dy;
+      applyTransform();
+    }
+  }
+});
+
+function endPointer(ev) {
+  activePointers.delete(ev.pointerId);
+  if (activePointers.size < 2) pinchStart = null;
+  if (activePointers.size === 0) {
+    panStart = null;
+    canvasPane.classList.remove('is-panning');
+  }
+}
+canvasPane.addEventListener('pointerup', endPointer);
+canvasPane.addEventListener('pointercancel', endPointer);
+
+canvasPane.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  if (ev.ctrlKey || ev.metaKey || Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+    const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+    zoomAt(ev.clientX, ev.clientY, factor);
+  } else {
+    view.x -= ev.deltaX;
+    view.y -= ev.deltaY;
+    applyTransform();
+  }
+}, { passive: false });
+
+// Search
+function openSearch() {
+  searchBar.hidden = false;
+  searchInput.focus();
+  searchInput.select();
+}
+
+function closeSearch() {
+  searchBar.hidden = true;
+  searchQuery = '';
+  searchInput.value = '';
+  searchMatches = [];
+  searchCursor = 0;
+  renderCanvas();
+}
+
+function jumpSearch(step) {
+  if (!searchMatches.length) return;
+  searchCursor = (searchCursor + step + searchMatches.length) % searchMatches.length;
+  const id = searchMatches[searchCursor];
+  MindMapCore.expandAncestors(activeMap().root, id);
+  selectedId = id;
+  renderAll(false);
+  ensureNodeVisible(id);
+}
+
+searchInput.addEventListener('input', () => {
+  searchQuery = searchInput.value;
+  searchCursor = 0;
+  computeSearchMatches();
+  if (searchMatches.length) {
+    const id = searchMatches[0];
+    MindMapCore.expandAncestors(activeMap().root, id);
+    selectedId = id;
+    renderCanvas();
+    ensureNodeVisible(id);
+  } else {
+    renderCanvas();
+  }
+});
+searchInput.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    jumpSearch(ev.shiftKey ? -1 : 1);
+  } else if (ev.key === 'Escape') {
+    ev.preventDefault();
+    closeSearch();
+    canvasPane.focus({ preventScroll: true });
+  }
+});
+
+// Outline toggle
+function setOutlineOpen(next) {
+  outlineOpen = Boolean(next);
+  outlinePane.hidden = !outlineOpen;
+  el('outlineToggleBtn').setAttribute('aria-pressed', outlineOpen ? 'true' : 'false');
+  el('mobOutlineBtn').setAttribute('aria-pressed', outlineOpen ? 'true' : 'false');
+  if (outlineOpen) renderOutline();
+  else fitToView(false);
+}
+
+// Download helper
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+// Exporters (Watermark-free SVG / PNG / Markdown / JSON)
+function buildCurrentSvg() {
+  const m = activeMap();
+  const layout = MindMapCore.computeLayout(m, measureNodeBox);
+  return { svg: MindMapCore.toSvg(m, layout), layout, map: m };
+}
+
+function exportSvg() {
+  const { svg, map } = buildCurrentSvg();
+  triggerDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), MindMapCore.slugFilename(map.title, 'svg'));
+  showToast(tr('exportedSvg'));
+}
+
+function exportPng() {
+  const { svg, layout, map } = buildCurrentSvg();
+  // Cap canvas area at <= 16MP to stay well within iOS Safari memory limits
+  const maxPixels = 16000000;
+  let scale = 2;
+  if (layout.width * layout.height * scale * scale > maxPixels) {
+    scale = Math.max(1, Math.floor(Math.sqrt(maxPixels / Math.max(1, layout.width * layout.height)) * 10) / 10);
+  }
+  const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(layout.width * scale));
+      canvas.height = Math.max(1, Math.round(layout.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#f5f3ec';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, layout.width, layout.height);
+      canvas.toBlob(blob => {
+        URL.revokeObjectURL(url);
+        if (!blob) {
+          showToast(tr('exportPngFailed'));
+          return;
+        }
+        triggerDownload(blob, MindMapCore.slugFilename(map.title, 'png'));
+        showToast(tr('exportedPng'));
+      }, 'image/png');
+    } catch {
+      URL.revokeObjectURL(url);
+      showToast(tr('exportPngFailed'));
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    showToast(tr('exportPngFailed'));
+  };
+  img.setAttribute('src', url);
+}
+
+function exportMarkdown() {
+  const m = activeMap();
+  const md = MindMapCore.toMarkdown(m);
+  triggerDownload(new Blob([md], { type: 'text/markdown;charset=utf-8' }), MindMapCore.slugFilename(m.title, 'md'));
+  showToast(tr('exportedMd'));
+}
+
+function exportCurrentJson() {
+  const m = activeMap();
+  const payload = JSON.stringify({ app: 'mind-map', exportedAt: new Date().toISOString(), map: m }, null, 2);
+  triggerDownload(new Blob([payload], { type: 'application/json;charset=utf-8' }), MindMapCore.slugFilename(m.title, 'json'));
+  showToast(tr('exportedJson'));
+}
+
+function exportAllJson() {
+  const payload = JSON.stringify({
+    app: 'mind-map',
+    exportedAt: new Date().toISOString(),
+    activeId: workspace.activeId,
+    maps: workspace.maps
+  }, null, 2);
+  triggerDownload(new Blob([payload], { type: 'application/json;charset=utf-8' }), 'mind-map-backup.json');
+  showToast(tr('exportedAllJson'));
+}
+
+function openExportDialog() {
+  el('mdPreview').value = MindMapCore.toMarkdown(activeMap());
+  exportDialog.showModal();
+}
+
+async function copyMarkdown() {
+  const text = el('mdPreview').value;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(tr('copied'));
+  } catch {
+    el('mdPreview').focus();
+    el('mdPreview').select();
+    showToast(tr('copyFailed'));
+  }
+}
+
+// Import JSON
+function triggerImport() {
+  const input = el('importFileInput');
+  input.value = '';
+  input.click();
+}
+
+el('importFileInput').addEventListener('change', async ev => {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = MindMapCore.parseImportedJson(text);
+    workspace.maps.unshift(...imported);
+    workspace.activeId = imported[0].id;
+    selectedId = imported[0].root.id;
+    resetHistory();
+    MindMapCore.saveWorkspace(workspace);
+    renderAll(true);
+    if (mapsDialog.open) renderMapList();
+    showToast(tr('importedCount', { n: imported.length }));
+  } catch {
+    showToast(tr('importFailed'));
+  }
+});
+
+// Maps Manager Dialog (Unlimited Boards) with R143/R144 in-place 2-step delete confirmation
+let pendingDeleteMapId = '';
+let pendingDeleteTimer = 0;
+
+function renderMapList() {
+  const list = el('mapList');
+  const frag = document.createDocumentFragment();
+  for (const m of workspace.maps) {
+    const li = document.createElement('li');
+    li.className = 'map-row' + (m.id === workspace.activeId ? ' is-active' : '');
+
+    const mainBtn = document.createElement('button');
+    mainBtn.type = 'button';
+    mainBtn.className = 'map-row-main';
+    const titleEl = document.createElement('span');
+    titleEl.className = 'map-row-title';
+    titleEl.textContent = m.title;
+    const metaEl = document.createElement('span');
+    metaEl.className = 'map-row-meta';
+    const dateStr = new Date(m.updatedAt).toLocaleDateString(currentLang());
+    metaEl.textContent = `${tr('nodesCount', { n: MindMapCore.countNodes(m.root) })} · ${dateStr}`;
+    mainBtn.append(titleEl, metaEl);
+    mainBtn.onclick = () => {
+      switchMap(m.id);
+      mapsDialog.close();
+    };
+
+    const actions = document.createElement('div');
+    actions.className = 'map-row-actions';
+
+    const dupBtn = document.createElement('button');
+    dupBtn.type = 'button';
+    dupBtn.textContent = tr('duplicateBtn');
+    dupBtn.onclick = () => {
+      const copy = MindMapCore.clone(m);
+      copy.id = MindMapCore.makeId('m');
+      copy.isSample = false;
+      copy.updatedAt = Date.now();
+      copy.title = tr('createdPrefix') + copy.title;
+      MindMapCore.reassignIds(copy.root);
+      workspace.maps.unshift(copy);
+      workspace.activeId = copy.id;
+      selectedId = copy.root.id;
+      resetHistory();
+      MindMapCore.saveWorkspace(workspace);
+      renderMapList();
+      renderAll(true);
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    const isArmed = pendingDeleteMapId === m.id;
+    delBtn.className = 'delete-map' + (isArmed ? ' is-confirming' : '');
+    delBtn.textContent = tr(isArmed ? 'confirmDeleteBtn' : 'deleteBtn');
+    delBtn.onclick = () => {
+      if (workspace.maps.length <= 1) {
+        showToast(tr('keepOneMap'));
+        return;
+      }
+      if (pendingDeleteMapId !== m.id) {
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteMapId = m.id;
+        renderMapList();
+        pendingDeleteTimer = setTimeout(() => {
+          pendingDeleteMapId = '';
+          if (mapsDialog.open) renderMapList();
+        }, 3500);
+        return;
+      }
+      clearTimeout(pendingDeleteTimer);
+      pendingDeleteMapId = '';
+      const idx = workspace.maps.indexOf(m);
+      workspace.maps.splice(idx, 1);
+      if (workspace.activeId === m.id) {
+        workspace.activeId = workspace.maps[0].id;
+        selectedId = workspace.maps[0].root.id;
+        resetHistory();
+      }
+      MindMapCore.saveWorkspace(workspace);
+      renderMapList();
+      renderAll(true);
+      showToast(tr('mapDeleted'));
+    };
+
+    actions.append(dupBtn, delBtn);
+    li.append(mainBtn, actions);
+    frag.appendChild(li);
+  }
+  list.replaceChildren(frag);
+}
+
+function switchMap(id) {
+  if (!workspace.maps.some(m => m.id === id)) return;
+  editingId = null;
+  workspace.activeId = id;
+  selectedId = activeMap().root.id;
+  resetHistory();
+  MindMapCore.saveWorkspace(workspace);
+  renderAll(true);
+}
+
+function createMapFromFactory(factory) {
+  const newMap = factory();
+  workspace.maps.unshift(newMap);
+  workspace.activeId = newMap.id;
+  selectedId = newMap.root.id;
+  resetHistory();
+  MindMapCore.saveWorkspace(workspace);
+  mapsDialog.close();
+  renderAll(true);
+}
+
+// Wire controls
+el('mapsBtn').onclick = () => { renderMapList(); mapsDialog.showModal(); };
+el('newBlankMapBtn').onclick = () => createMapFromFactory(() => MindMapCore.createBlankMap(tr('centralTopic')));
+el('newStudyMapBtn').onclick = () => createMapFromFactory(() => MindMapCore.createSampleStudy(currentLang()));
+el('newPlanMapBtn').onclick = () => createMapFromFactory(() => {
+  const m = MindMapCore.createSamplePlan(currentLang());
+  m.isSample = false;
+  return m;
+});
+el('backupAllBtn').onclick = exportAllJson;
+el('importJsonBtn').onclick = triggerImport;
+
+el('addChildBtn').onclick = () => addChildNode();
+el('addSiblingBtn').onclick = () => addSiblingNode();
+el('deleteNodeBtn').onclick = () => deleteSelectedNode();
+el('undoBtn').onclick = undo;
+el('redoBtn').onclick = redo;
+el('layoutSelect').onchange = ev => {
+  activeMap().layout = ev.target.value;
+  persist();
+  renderAll(true);
+};
+el('toggleFoldAllBtn').onclick = toggleFoldAll;
+el('searchToggleBtn').onclick = () => searchBar.hidden ? openSearch() : closeSearch();
+el('searchPrevBtn').onclick = () => jumpSearch(-1);
+el('searchNextBtn').onclick = () => jumpSearch(1);
+el('searchCloseBtn').onclick = closeSearch;
+el('outlineToggleBtn').onclick = () => setOutlineOpen(!outlineOpen);
+el('outlineCloseBtn').onclick = () => setOutlineOpen(false);
+el('exportBtn').onclick = openExportDialog;
+
+el('exportSvgBtn').onclick = exportSvg;
+el('exportPngBtn').onclick = exportPng;
+el('exportMdBtn').onclick = exportMarkdown;
+el('exportJsonBtn').onclick = exportCurrentJson;
+el('exportAllJsonBtn').onclick = exportAllJson;
+el('exportImportJsonBtn').onclick = triggerImport;
+el('copyMdBtn').onclick = copyMarkdown;
+
+el('helpBackupAllBtn').onclick = exportAllJson;
+el('helpImportJsonBtn').onclick = triggerImport;
+
+el('zoomOutBtn').onclick = () => {
+  const rect = canvasPane.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.85);
+};
+el('zoomInBtn').onclick = () => {
+  const rect = canvasPane.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.18);
+};
+el('zoomFitBtn').onclick = () => fitToView(true, true);
+
+async function shareToolLink() {
+  const url = 'https://peterkuo.github.io/mind-map/';
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: tr('appName'), url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast(tr('copiedToolLink'));
+      return;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    showToast(ok ? tr('copiedToolLink') : tr('copyFailed'));
+  } catch {
+    showToast(tr('copyFailed'));
+  }
+}
+el('shareToolBtn').onclick = shareToolLink;
+
+// Mobile Dock Buttons
+el('mobChildBtn').onclick = () => addChildNode();
+el('mobSiblingBtn').onclick = () => addSiblingNode();
+el('mobEditBtn').onclick = () => startEdit(selectedId, false);
+el('mobOutlineBtn').onclick = () => setOutlineOpen(!outlineOpen);
+el('mobExportBtn').onclick = openExportDialog;
+
+// Language selector & Help dialog
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:mind-map:v002:' + langStorageKey, choice);
+    else localStorage.removeItem('archive:mind-map:v002:' + langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  applyTranslations();
+};
+window.addEventListener('languagechange', () => {
+  if (!choice) applyTranslations();
+});
+el('help').onclick = () => helpDialog.showModal();
+
+// Global Keyboard-First Workflow
+document.addEventListener('keydown', ev => {
+  if (ev.isComposing) return;
+  const mod = ev.ctrlKey || ev.metaKey;
+  const target = ev.target;
+  const inInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+  const dialogOpen = helpDialog.open || mapsDialog.open || exportDialog.open;
+
+  if (mod && ev.key.toLowerCase() === 'f') {
+    if (!dialogOpen) {
+      ev.preventDefault();
+      openSearch();
+    }
+    return;
+  }
+
+  if (dialogOpen) return;
+
+  if (mod && ev.key.toLowerCase() === 'z') {
+    if (inInput) return;
+    ev.preventDefault();
+    if (ev.shiftKey) redo();
+    else undo();
+    return;
+  }
+  if (mod && ev.key.toLowerCase() === 'y') {
+    if (inInput) return;
+    ev.preventDefault();
+    redo();
+    return;
+  }
+  if (mod && ev.key === '0') {
+    ev.preventDefault();
+    fitToView(true);
+    return;
+  }
+  if (mod && (ev.key === '=' || ev.key === '+')) {
+    ev.preventDefault();
+    el('zoomInBtn').click();
+    return;
+  }
+  if (mod && ev.key === '-') {
+    ev.preventDefault();
+    el('zoomOutBtn').click();
+    return;
+  }
+
+  if (inInput) return;
+
+  if (ev.key === 'Tab') {
+    ev.preventDefault();
+    addChildNode(selectedId);
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    addSiblingNode(selectedId);
+  } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
+    ev.preventDefault();
+    deleteSelectedNode();
+  } else if (ev.key === 'F2') {
+    ev.preventDefault();
+    startEdit(selectedId, false);
+  } else if (ev.key === ' ') {
+    ev.preventDefault();
+    toggleFold(selectedId);
+  } else if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) {
+    ev.preventDefault();
+    moveSibling(ev.key === 'ArrowUp' ? -1 : 1);
+  } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown' || ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+    ev.preventDefault();
+    navigateByDirection(ev.key);
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (lastLayout) fitToView(false);
+});
+
+// Initial boot
+applyTranslations();
+renderAll(true);
+requestAnimationFrame(() => fitToView(false));
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'mind-map-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

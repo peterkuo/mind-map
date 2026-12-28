@@ -258,36 +258,87 @@ const MindMapCore = (() => {
     };
   }
 
-  function loadWorkspace(defaultLang) {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.maps) || !parsed.maps.length) return null;
-      const maps = [];
-      for (const item of parsed.maps) {
-        const m = sanitizeMap(item);
-        if (m) maps.push(m);
-      }
-      if (!maps.length) return null;
-      const activeId = maps.some(m => m.id === parsed.activeId) ? parsed.activeId : maps[0].id;
-      return { activeId, maps };
-    } catch {
-      return null;
-    }
+  let baseRaw = null;
+  let readable = false;
+  let lastWrite = null;
+
+  function decode(raw) {
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.maps) || !parsed.maps.length) return null;
+    const maps = parsed.maps.map(item => sanitizeMap(item)).filter(Boolean);
+    if (!maps.length || new Set(maps.map(m => m.id)).size !== maps.length) return null;
+    const activeId = maps.some(m => m.id === parsed.activeId) ? parsed.activeId : maps[0].id;
+    return { activeId, maps };
   }
 
-  function saveWorkspace(workspace) {
+  function loadWorkspace() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: 1,
-        activeId: workspace.activeId,
-        maps: workspace.maps
-      }));
-      return true;
-    } catch {
-      return false;
+      baseRaw = localStorage.getItem(STORAGE_KEY);
+      readable = true;
+      return decode(baseRaw);
+    } catch { return null; }
+  }
+
+  // A map is the unit of recovery. An untouched local map must never
+  // overwrite a newer tree or resurrect a map another tab removed.
+  function saveWorkspace(workspace) {
+    if (!readable) throw Error('Storage unavailable');
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw && baseRaw) throw Error('Workspace removed');
+    const previous = baseRaw ? decode(baseRaw) : null;
+    const remote = decode(raw);
+    if (raw && !remote) throw Error('Invalid workspace');
+    const maps = new Map((remote?.maps || []).map(m => [m.id, m]));
+    const originals = new Map((previous?.maps || []).map(m => [m.id, m]));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const local = workspace.maps.map(m => sanitizeMap(m));
+    let conflict = !baseRaw && !!raw;
+    let activeId = workspace.activeId;
+    for (const m of local) {
+      const base = originals.get(m.id);
+      const current = maps.get(m.id);
+      originals.delete(m.id);
+      if (same(m, base) || same(m, current)) continue;
+      if (!same(base, current)) {
+        // Fork the edited map, leaving the other tab's ID and data intact.
+        if (activeId === m.id) activeId = makeId('m');
+        m.id = m.id === workspace.activeId ? activeId : makeId('m');
+        m.title = '⎇ ' + m.title;
+        conflict = true;
+      }
+      maps.set(m.id, m);
     }
+    for (const [id, base] of originals) {
+      if (same(maps.get(id), base)) maps.delete(id);
+      else if (maps.has(id)) conflict = true;
+    }
+    if (!maps.size) throw Error('No maps');
+    if (!maps.has(activeId)) activeId = maps.keys().next().value;
+    const parent = raw ? JSON.parse(raw).revision || '' : '';
+    const revision = crypto.randomUUID();
+    const next = JSON.stringify({ version: 1, activeId, maps: [...maps.values()], revision, parent });
+    localStorage.setItem(STORAGE_KEY, next);
+    lastWrite = { revision, parent, base: baseRaw };
+    baseRaw = next;
+    return { activeId, maps: [...maps.values()], conflict };
+  }
+
+  function observeStorage(event) {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    if (event.newValue !== localStorage.getItem(STORAGE_KEY) || event.newValue === baseRaw) return;
+    const own = lastWrite;
+    lastWrite = null;
+    if (!event.newValue) {
+      readable = false;
+      return 'removed';
+    }
+    const incoming = JSON.parse(event.newValue);
+    if (own && incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+      baseRaw = own.base;
+      return 'retry';
+    }
+    return 'changed';
   }
 
   function createDefaultWorkspace(lang) {
@@ -735,6 +786,8 @@ const MindMapCore = (() => {
     createSampleStudy,
     createBlankMap,
     createDefaultWorkspace,
+    STORAGE_KEY,
+    observeStorage,
     loadWorkspace,
     saveWorkspace,
     countNodes,

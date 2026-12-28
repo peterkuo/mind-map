@@ -102,14 +102,63 @@ function activeMap() {
 }
 
 function isMindMapEditing() {
-  return Boolean(editingId) || mapsDialog.open || exportDialog.open;
+  return unsaved || Boolean(editingId) || mapsDialog.open || exportDialog.open;
 }
+
+let saveRequested = false;
+let saving = false;
+let unsaved = false;
+const settleStorage = () => new Promise(resolve => setTimeout(resolve, 15));
+
+async function saveMaps() {
+  saveRequested = unsaved = true;
+  if (saving) return;
+  saving = true;
+  try {
+    while (saveRequested) {
+      await navigator.locks.request(MindMapCore.STORAGE_KEY, async () => {
+        await settleStorage();
+        saveRequested = false;
+        const old = activeMap();
+        const result = MindMapCore.saveWorkspace(workspace);
+        unsaved = false;
+        workspace = { activeId: result.activeId, maps: result.maps };
+        if (old.root.id !== activeMap().root.id ||
+            JSON.stringify(old.root) !== JSON.stringify(activeMap().root)) {
+          selectedId = activeMap().root.id;
+          resetHistory();
+          renderAll(true);
+        }
+        if (mapsDialog.open) renderMapList();
+        if (result.conflict) showToast(tr('versionsKept'), 5000);
+        await settleStorage();
+      });
+    }
+  } catch {
+    showToast(tr('saveFailed'), 5200);
+  } finally {
+    saving = false;
+  }
+}
+
+window.addEventListener('storage', event => {
+  try {
+    const change = MindMapCore.observeStorage(event);
+    if (change === 'retry') saveMaps();
+    else if (change) showToast(tr(change === 'removed' ? 'saveFailed' : 'tabChanged'), 4400);
+  } catch { showToast(tr('saveFailed'), 5200); }
+});
+window.addEventListener('beforeunload', event => {
+  if (!unsaved) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 
 function persist() {
   const m = activeMap();
   m.updatedAt = Date.now();
   m.title = (m.root.text || '').trim().replaceAll('\n', ' ').slice(0, 80) || tr('centralTopic');
-  MindMapCore.saveWorkspace(workspace);
+  saveMaps();
 }
 
 function pushUndo() {
@@ -979,7 +1028,7 @@ el('importFileInput').addEventListener('change', async ev => {
     workspace.activeId = imported[0].id;
     selectedId = imported[0].root.id;
     resetHistory();
-    MindMapCore.saveWorkspace(workspace);
+    saveMaps();
     renderAll(true);
     if (mapsDialog.open) renderMapList();
     showToast(tr('importedCount', { n: imported.length }));
@@ -1032,7 +1081,7 @@ function renderMapList() {
       workspace.activeId = copy.id;
       selectedId = copy.root.id;
       resetHistory();
-      MindMapCore.saveWorkspace(workspace);
+      saveMaps();
       renderMapList();
       renderAll(true);
     };
@@ -1066,7 +1115,7 @@ function renderMapList() {
         selectedId = workspace.maps[0].root.id;
         resetHistory();
       }
-      MindMapCore.saveWorkspace(workspace);
+      saveMaps();
       renderMapList();
       renderAll(true);
       showToast(tr('mapDeleted'));
@@ -1085,7 +1134,7 @@ function switchMap(id) {
   workspace.activeId = id;
   selectedId = activeMap().root.id;
   resetHistory();
-  MindMapCore.saveWorkspace(workspace);
+  saveMaps();
   renderAll(true);
 }
 
@@ -1095,7 +1144,7 @@ function createMapFromFactory(factory) {
   workspace.activeId = newMap.id;
   selectedId = newMap.root.id;
   resetHistory();
-  MindMapCore.saveWorkspace(workspace);
+  saveMaps();
   mapsDialog.close();
   renderAll(true);
 }

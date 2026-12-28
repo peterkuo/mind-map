@@ -1537,7 +1537,7 @@ SOFTWARE.</pre></details>
 
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -2188,6 +2188,9 @@ const appEn = {
   "openBtn": "Open",
   "nodesCount": "{n} nodes",
   "mapDeleted": "Map removed.",
+  "versionsKept": "Concurrent changes kept. Check My Maps for both versions.",
+  "tabChanged": "Another tab changed your maps. Conflicting edits will be kept separately.",
+  "saveFailed": "Not saved. Keep this tab open and back up all maps as JSON.",
   "keepOneMap": "At least one map must remain.",
   "confirmDeleteMap": "Delete this map? This cannot be undone.",
   "confirmDeleteBtn": "Confirm?",
@@ -2287,6 +2290,9 @@ const appZhTW = {
   "openBtn": "開啟",
   "nodesCount": "{n} 個節點",
   "mapDeleted": "已刪除心智圖。",
+  "versionsKept": "已保留跨頁變更，請到「我的心智圖」查閱兩版。",
+  "tabChanged": "其他分頁已變更心智圖。若編輯衝突，會分開保存。",
+  "saveFailed": "未能儲存。請保留本頁並立即備份全部心智圖 JSON。",
   "keepOneMap": "至少需要保留一張心智圖。",
   "confirmDeleteMap": "確定刪除此心智圖？刪除後無法復原。",
   "confirmDeleteBtn": "確定刪除？",
@@ -2586,36 +2592,87 @@ const MindMapCore = (() => {
     };
   }
 
-  function loadWorkspace(defaultLang) {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.maps) || !parsed.maps.length) return null;
-      const maps = [];
-      for (const item of parsed.maps) {
-        const m = sanitizeMap(item);
-        if (m) maps.push(m);
-      }
-      if (!maps.length) return null;
-      const activeId = maps.some(m => m.id === parsed.activeId) ? parsed.activeId : maps[0].id;
-      return { activeId, maps };
-    } catch {
-      return null;
-    }
+  let baseRaw = null;
+  let readable = false;
+  let lastWrite = null;
+
+  function decode(raw) {
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.maps) || !parsed.maps.length) return null;
+    const maps = parsed.maps.map(item => sanitizeMap(item)).filter(Boolean);
+    if (!maps.length || new Set(maps.map(m => m.id)).size !== maps.length) return null;
+    const activeId = maps.some(m => m.id === parsed.activeId) ? parsed.activeId : maps[0].id;
+    return { activeId, maps };
   }
 
-  function saveWorkspace(workspace) {
+  function loadWorkspace() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: 1,
-        activeId: workspace.activeId,
-        maps: workspace.maps
-      }));
-      return true;
-    } catch {
-      return false;
+      baseRaw = localStorage.getItem(STORAGE_KEY);
+      readable = true;
+      return decode(baseRaw);
+    } catch { return null; }
+  }
+
+  // A map is the unit of recovery. An untouched local map must never
+  // overwrite a newer tree or resurrect a map another tab removed.
+  function saveWorkspace(workspace) {
+    if (!readable) throw Error('Storage unavailable');
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw && baseRaw) throw Error('Workspace removed');
+    const previous = baseRaw ? decode(baseRaw) : null;
+    const remote = decode(raw);
+    if (raw && !remote) throw Error('Invalid workspace');
+    const maps = new Map((remote?.maps || []).map(m => [m.id, m]));
+    const originals = new Map((previous?.maps || []).map(m => [m.id, m]));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const local = workspace.maps.map(m => sanitizeMap(m));
+    let conflict = !baseRaw && !!raw;
+    let activeId = workspace.activeId;
+    for (const m of local) {
+      const base = originals.get(m.id);
+      const current = maps.get(m.id);
+      originals.delete(m.id);
+      if (same(m, base) || same(m, current)) continue;
+      if (!same(base, current)) {
+        // Fork the edited map, leaving the other tab's ID and data intact.
+        if (activeId === m.id) activeId = makeId('m');
+        m.id = m.id === workspace.activeId ? activeId : makeId('m');
+        m.title = '⎇ ' + m.title;
+        conflict = true;
+      }
+      maps.set(m.id, m);
     }
+    for (const [id, base] of originals) {
+      if (same(maps.get(id), base)) maps.delete(id);
+      else if (maps.has(id)) conflict = true;
+    }
+    if (!maps.size) throw Error('No maps');
+    if (!maps.has(activeId)) activeId = maps.keys().next().value;
+    const parent = raw ? JSON.parse(raw).revision || '' : '';
+    const revision = crypto.randomUUID();
+    const next = JSON.stringify({ version: 1, activeId, maps: [...maps.values()], revision, parent });
+    localStorage.setItem(STORAGE_KEY, next);
+    lastWrite = { revision, parent, base: baseRaw };
+    baseRaw = next;
+    return { activeId, maps: [...maps.values()], conflict };
+  }
+
+  function observeStorage(event) {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    if (event.newValue !== localStorage.getItem(STORAGE_KEY) || event.newValue === baseRaw) return;
+    const own = lastWrite;
+    lastWrite = null;
+    if (!event.newValue) {
+      readable = false;
+      return 'removed';
+    }
+    const incoming = JSON.parse(event.newValue);
+    if (own && incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+      baseRaw = own.base;
+      return 'retry';
+    }
+    return 'changed';
   }
 
   function createDefaultWorkspace(lang) {
@@ -3063,6 +3120,8 @@ const MindMapCore = (() => {
     createSampleStudy,
     createBlankMap,
     createDefaultWorkspace,
+    STORAGE_KEY,
+    observeStorage,
     loadWorkspace,
     saveWorkspace,
     countNodes,
@@ -3190,14 +3249,63 @@ function activeMap() {
 }
 
 function isMindMapEditing() {
-  return Boolean(editingId) || mapsDialog.open || exportDialog.open;
+  return unsaved || Boolean(editingId) || mapsDialog.open || exportDialog.open;
 }
+
+let saveRequested = false;
+let saving = false;
+let unsaved = false;
+const settleStorage = () => new Promise(resolve => setTimeout(resolve, 15));
+
+async function saveMaps() {
+  saveRequested = unsaved = true;
+  if (saving) return;
+  saving = true;
+  try {
+    while (saveRequested) {
+      await navigator.locks.request(MindMapCore.STORAGE_KEY, async () => {
+        await settleStorage();
+        saveRequested = false;
+        const old = activeMap();
+        const result = MindMapCore.saveWorkspace(workspace);
+        unsaved = false;
+        workspace = { activeId: result.activeId, maps: result.maps };
+        if (old.root.id !== activeMap().root.id ||
+            JSON.stringify(old.root) !== JSON.stringify(activeMap().root)) {
+          selectedId = activeMap().root.id;
+          resetHistory();
+          renderAll(true);
+        }
+        if (mapsDialog.open) renderMapList();
+        if (result.conflict) showToast(tr('versionsKept'), 5000);
+        await settleStorage();
+      });
+    }
+  } catch {
+    showToast(tr('saveFailed'), 5200);
+  } finally {
+    saving = false;
+  }
+}
+
+window.addEventListener('storage', event => {
+  try {
+    const change = MindMapCore.observeStorage(event);
+    if (change === 'retry') saveMaps();
+    else if (change) showToast(tr(change === 'removed' ? 'saveFailed' : 'tabChanged'), 4400);
+  } catch { showToast(tr('saveFailed'), 5200); }
+});
+window.addEventListener('beforeunload', event => {
+  if (!unsaved) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 
 function persist() {
   const m = activeMap();
   m.updatedAt = Date.now();
   m.title = (m.root.text || '').trim().replaceAll('\n', ' ').slice(0, 80) || tr('centralTopic');
-  MindMapCore.saveWorkspace(workspace);
+  saveMaps();
 }
 
 function pushUndo() {
@@ -4067,7 +4175,7 @@ el('importFileInput').addEventListener('change', async ev => {
     workspace.activeId = imported[0].id;
     selectedId = imported[0].root.id;
     resetHistory();
-    MindMapCore.saveWorkspace(workspace);
+    saveMaps();
     renderAll(true);
     if (mapsDialog.open) renderMapList();
     showToast(tr('importedCount', { n: imported.length }));
@@ -4120,7 +4228,7 @@ function renderMapList() {
       workspace.activeId = copy.id;
       selectedId = copy.root.id;
       resetHistory();
-      MindMapCore.saveWorkspace(workspace);
+      saveMaps();
       renderMapList();
       renderAll(true);
     };
@@ -4154,7 +4262,7 @@ function renderMapList() {
         selectedId = workspace.maps[0].root.id;
         resetHistory();
       }
-      MindMapCore.saveWorkspace(workspace);
+      saveMaps();
       renderMapList();
       renderAll(true);
       showToast(tr('mapDeleted'));
@@ -4173,7 +4281,7 @@ function switchMap(id) {
   workspace.activeId = id;
   selectedId = activeMap().root.id;
   resetHistory();
-  MindMapCore.saveWorkspace(workspace);
+  saveMaps();
   renderAll(true);
 }
 
@@ -4183,7 +4291,7 @@ function createMapFromFactory(factory) {
   workspace.activeId = newMap.id;
   selectedId = newMap.root.id;
   resetHistory();
-  MindMapCore.saveWorkspace(workspace);
+  saveMaps();
   mapsDialog.close();
   renderAll(true);
 }
