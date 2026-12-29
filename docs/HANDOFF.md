@@ -74,3 +74,7 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/mind-map/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs mind-map --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v004 回歸檢查
+
+放大手機預設縮放下的節點收折熱區，實際拖動畫布逐一驗證可達性與收合操作。

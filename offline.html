@@ -1220,6 +1220,20 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 640px) {
+  /* 54 map units give a 46px target at the default phone scale (0.85).
+     Keep the target within the map when zooming out to an overview. */
+  .mm-fold-btn::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--fold-hit);
+    height: var(--fold-hit);
+    transform: translate(-50%, -50%);
+  }
+}
 </style>
 </head>
 <body>
@@ -1537,7 +1551,7 @@ SOFTWARE.</pre></details>
 
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -3401,6 +3415,7 @@ function updateChrome() {
 
 // Canvas Rendering
 function applyTransform() {
+  stage.style.setProperty('--fold-hit', Math.min(54, 46 / view.scale) + 'px');
   stage.style.transform = `translate3d(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px, 0) scale(${view.scale.toFixed(3)})`;
   el('zoomFitBtn').textContent = `${Math.round(view.scale * 100)}%`;
 }

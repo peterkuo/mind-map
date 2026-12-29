@@ -254,6 +254,7 @@ function updateChrome() {
 
 // Canvas Rendering
 function applyTransform() {
+  stage.style.setProperty('--fold-hit', Math.min(54, 46 / view.scale) + 'px');
   stage.style.transform = `translate3d(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px, 0) scale(${view.scale.toFixed(3)})`;
   el('zoomFitBtn').textContent = `${Math.round(view.scale * 100)}%`;
 }

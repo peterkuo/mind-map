@@ -43,6 +43,10 @@ async function checkRemoteUrl(baseUrl) {
 
 async function attachListenerTracker(page) {
   await page.addInitScript(() => {
+    // Never send content or open an OS sheet in a headless interaction sweep.
+    window.__testCopies = [];
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.__testCopies.push(text); } } });
     window.__smokeWired = new WeakSet();
     const orig = EventTarget.prototype.addEventListener;
     EventTarget.prototype.addEventListener = function (type, listener, options) {
@@ -54,19 +58,112 @@ async function attachListenerTracker(page) {
   });
 }
 
+async function checkMapControls(page) {
+  const pane = page.locator('#canvasPane');
+  const buttons = pane.locator('.mm-fold-btn');
+  const count = await buttons.count();
+  if (!count) throw new Error('Missing fold buttons on the sample map');
+  await pane.scrollIntoViewIfNeeded();
+  for (let i = 0; i < count; i++) {
+    const button = buttons.nth(i);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const drag = await button.evaluate(el => {
+        const p = el.closest('#canvasPane').getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const dx = (p.left + p.right - r.left - r.right) / 2;
+        const dy = (p.top + p.bottom - r.top - r.bottom) / 2;
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return null;
+        const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+        const mx = clamp(dx, p.width * 0.45), my = clamp(dy, p.height * 0.45);
+        for (let y = p.top + 12; y < p.bottom - 12; y += 19) {
+          for (let x = p.left + 12; x < p.right - 12; x += 19) {
+            if (x + mx < p.left + 6 || x + mx > p.right - 6 ||
+                y + my < p.top + 6 || y + my > p.bottom - 6) continue;
+            const hit = document.elementFromPoint(x, y);
+            if (hit?.closest('#canvasPane') && !hit.closest('button, .mm-node, .zoom-dock, .canvas-status')) {
+              return { x, y, mx, my };
+            }
+          }
+        }
+        throw new Error('Cannot start a drag on the map');
+      });
+      if (!drag) break;
+      await page.mouse.move(drag.x, drag.y);
+      await page.mouse.down();
+      await page.mouse.move(drag.x + drag.mx, drag.y + drag.my, { steps: 5 });
+      await page.mouse.up();
+    }
+    await page.mouse.move(1, 1);
+    const reachable = await button.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const hit = (dx, dy) => el.contains(document.elementFromPoint(
+        r.x + r.width / 2 + dx, r.y + r.height / 2 + dy));
+      return hit(0, 0) && [-21.5, 21.5].every(d => hit(d, 0) && hit(0, d));
+    });
+    if (!reachable) throw new Error('Unreachable 44px fold target after panning: ' + i);
+    await button.click({ trial: true, timeout: 2000 });
+  }
+  const nodes = pane.locator('.mm-node');
+  const before = await nodes.count();
+  await buttons.last().click({ timeout: 2000 });
+  await page.waitForFunction(n => document.querySelectorAll('#canvasPane .mm-node').length < n, before, { timeout: 2000 });
+  await pane.locator('.mm-fold-btn.is-collapsed').last().click({ timeout: 2000 });
+  await page.waitForFunction(n => document.querySelectorAll('#canvasPane .mm-node').length === n, before, { timeout: 2000 });
+}
+
 async function checkVisibilityAndReachability(page, failures, vpName) {
-  const issues = await page.evaluate(isMobile => {
+  // A closed disclosure can still give its descendants layout rectangles.
+  // Test visible controls first, then reach each panel through its own summary.
+  async function inspect(scope) {
+    const panels = await scope.locator('details').all();
+    for (const panel of panels) {
+      if (await panel.evaluate(el => el.open)) continue;
+      const summary = panel.locator(':scope > summary').first();
+      if (!await summary.isVisible()) continue;
+      if (!await panel.locator('button, select, input:not([type="hidden"]), a[href]').count()) continue;
+      await summary.click({ timeout: 4000 });
+      if (!await panel.evaluate(el => el.open)) {
+        failures.push('[' + vpName + '] disclosure did not open');
+        continue;
+      }
+      try {
+        await checkExposedControls(page, failures, vpName, panel);
+        await inspect(panel);
+      } finally {
+        if (await panel.evaluate(el => el.open)) await summary.click({ timeout: 4000 });
+      }
+    }
+  }
+  await checkExposedControls(page, failures, vpName, page.locator('html'));
+  await inspect(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+async function checkExposedControls(page, failures, vpName, scope) {
+  const issues = await scope.evaluate((root, isMobile) => {
     const out = [];
-    const controls = [...document.querySelectorAll('button, select, input:not([type="hidden"]), a[href]')];
+    const controls = [...root.querySelectorAll('button, select, input:not([type="hidden"]), a[href]')];
     for (const el of controls) {
       if (el.disabled || el.hasAttribute('data-smoke-skip')) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
       if (el.closest('dialog:not([open])')) continue;
+      let concealed = false;
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        if (parent.matches('details:not([open])') && !parent.querySelector(':scope > summary')?.contains(el)) {
+          concealed = true;
+          break;
+        }
+      }
+      if (concealed) continue;
       const initialRect = el.getBoundingClientRect();
       if (initialRect.width === 0 && initialRect.height === 0) continue;
 
       const label = `#${el.id || '(no-id)'} ("${(el.textContent || el.getAttribute('aria-label') || el.value || '').trim().slice(0, 24)}")`;
+
+      // A CSS-transformed map pans independently of document scrolling.
+      // Its mobile fold buttons are exercised one by one in checkMapControls.
+      if (isMobile && el.matches('#canvasPane .mm-fold-btn')) continue;
 
       // Scroll into view to verify reachability
       el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
@@ -264,6 +361,7 @@ async function runBrowserSmoke() {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       if (overflow) failures.push(`[${vp.name}] horizontal overflow detected`);
       await checkVisibilityAndReachability(page, failures, vp.name);
+      if (vp.name === 'mobile') await checkMapControls(page);
       if (vp.name === 'desktop') {
         checkedButtons = await checkVisibleButtonsLiveness(page, failures, 'liveness');
         await checkCorruptStorageResilience(page, failures);
@@ -281,6 +379,7 @@ async function runBrowserSmoke() {
       page.on('console', msg => { if (msg.type() === 'error') failures.push(`[offline] console.error: ${msg.text()}`); });
       page.on('pageerror', err => failures.push(`[offline] pageerror: ${err.message}`));
       await page.goto(offlinePath.href, { waitUntil: 'load' });
+      if (page.url() !== offlinePath.href) failures.push('[offline] unexpected document URL');
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       if (overflow) failures.push('[offline] horizontal overflow detected');
       await checkVisibleButtonsLiveness(page, failures, 'offline-liveness');
