@@ -438,6 +438,7 @@ function renderCanvas() {
       fold.type = 'button';
       fold.className = 'mm-fold-btn' + (n.collapsed ? ' is-collapsed' : '');
       fold.style.setProperty('--node-color', n.color);
+      fold.dataset.side = m.layout === 'org' ? 'bottom' : n.dir < 0 ? 'left' : 'right';
       if (m.layout === 'org') {
         fold.style.left = (n.cx - 12) + 'px';
         fold.style.top = (n.y + n.height - 6) + 'px';
@@ -450,7 +451,18 @@ function renderCanvas() {
       fold.addEventListener('pointerdown', ev => ev.stopPropagation());
       fold.addEventListener('click', ev => {
         ev.stopPropagation();
+        // Reflow may move an organisation branch by more than a screen.
+        // Keep the tapped control under the pointer so it can be reopened.
+        const before = fold.getBoundingClientRect();
         toggleFold(n.id);
+        const next = [...nodesLayer.querySelectorAll('.mm-fold-btn')]
+          .find(btn => btn.previousElementSibling?.dataset.id === n.id);
+        if (next) {
+          const after = next.getBoundingClientRect();
+          view.x += before.left - after.left;
+          view.y += before.top - after.top;
+          applyTransform();
+        }
       });
       nodeFrag.appendChild(fold);
     }

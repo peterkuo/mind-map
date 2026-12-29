@@ -101,6 +101,23 @@ async function checkMapControls(page) {
       return hit(0, 0) && [-21.5, 21.5].every(d => hit(d, 0) && hit(0, d));
     });
     if (!reachable) throw new Error('Unreachable 44px fold target after panning: ' + i);
+    // A larger fold target must not steal taps from its own node label.
+    const target = await button.evaluate(el => {
+      const card = el.previousElementSibling;
+      const range = document.createRange();
+      range.selectNodeContents(card.querySelector('.mm-node-label'));
+      const box = range.getClientRects()[0];
+      const x = el.dataset.side === 'left' ? box.left + 3 : box.right - 3;
+      const y = box.top + box.height / 2;
+      if (!card.contains(document.elementFromPoint(x, y))) throw new Error('Node label occluded by fold control');
+      return { x, y, id: card.dataset.id };
+    });
+    const nodeCount = await pane.locator('.mm-node').count();
+    await page.mouse.click(target.x, target.y);
+    const selected = await pane.locator('.mm-node.is-selected').getAttribute('data-id');
+    if (selected !== target.id || await pane.locator('.mm-node').count() !== nodeCount) {
+      throw new Error('Selecting a label changed the map or missed its node');
+    }
     await button.click({ trial: true, timeout: 2000 });
   }
   const nodes = pane.locator('.mm-node');
